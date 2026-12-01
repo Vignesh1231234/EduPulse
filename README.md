@@ -78,3 +78,64 @@ For a consistent browser storage origin, serve the folder locally with `python -
 
 Released under the [MIT License](LICENSE).
 
+<!-- readme-detail:start -->
+## 🧩 Detailed project map
+
+<table>
+  <tr>
+    <td width="42%" align="center">
+      <img src="assets/readme-polish-banner.svg" alt="Animated EduPulse project banner" width="100%">
+    </td>
+    <td width="58%" valign="middle">
+      <h3>EduPulse</h3>
+      <p><b>GitHub repo:</b> <a href="https://github.com/Vignesh1231234/EduPulse">Vignesh1231234/EduPulse</a><br><b>Default branch:</b> <code>main</code></p>
+      <p>This section is generated from <b>real repository contents</b>; no fake screenshots, videos, tests, licenses, or commands are added.</p>
+    </td>
+  </tr>
+</table>
+
+### 🔎 What to inspect first
+
+**README files found**
+- `README.md`
+
+**Source / docs / asset directories found**
+- `assets`
+- `screenshots`
+
+**Build / project manifests found**
+- _None found in this repo._
+
+**License files found**
+- `LICENSE`
+
+### 🎬 Photos, videos, and animation
+
+**Generated animation**
+- `assets/readme-polish-banner.svg` — GitHub-safe animated SVG banner, with `prefers-reduced-motion` support.
+
+**Real project photos / videos already in the repo** (6 found)
+- `assets/edupulse-demo.gif`
+- `screenshots/01-dashboard.png`
+- `screenshots/02-attendance.png`
+- `screenshots/03-marks.png`
+- `screenshots/04-assignments.png`
+- `screenshots/05-projects.png`
+
+**Rule:** real attached photos/videos are referenced only when present; repos without source media keep a “add real screenshot/recording” note instead of fabricated media.
+
+### 🚀 Review flow
+
+1. Start with this repo's original **README.md** and `docs/`.
+2. Inspect the actual source/manifests listed above.
+3. Use the repo's own documented install / build / test commands; nothing here invents commands.
+4. Check `git diff`, run tests, and review media paths before publishing.
+
+### ✅ Review checklist
+
+- [ ] README stays accurate after adding badges/media/animation
+- [ ] No fake screenshots, recordings, CI status, license, or install commands
+- [ ] Real photos/videos are committed in-repo and linked with working relative paths
+- [ ] Animated SVG is valid XML and respects `prefers-reduced-motion`
+- [ ] `git diff --check` is clean
+<!-- readme-detail:end -->
