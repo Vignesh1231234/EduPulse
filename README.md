@@ -1,5 +1,26 @@
 # EduPulse
 
+<!-- readme-polish:start -->
+<p align="center">
+  <img src="assets/readme-polish-banner.svg" alt="Animated EduPulse project banner" width="100%">
+</p>
+<p align="center">
+  <a href="https://github.com/Vignesh1231234/EduPulse"><img alt="GitHub repo" src="https://img.shields.io/badge/GitHub-Vignesh1231234%2FEduPulse-181717?style=for-the-badge&logo=github"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse"><img alt="Default branch" src="https://img.shields.io/badge/branch-main-2ea44f?style=for-the-badge&logo=git&logoColor=white"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse"><img alt="Top language" src="https://img.shields.io/github/languages/top/Vignesh1231234/EduPulse?style=for-the-badge"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse/forks"><img alt="Forks" src="https://img.shields.io/github/forks/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse/issues"><img alt="Issues" src="https://img.shields.io/github/issues/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
+  <a href="https://github.com/Vignesh1231234/EduPulse/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Vignesh1231234/EduPulse?style=for-the-badge"></a>
+</p>
+
+## 🎬 Project showcase
+
+_No project photos/videos found in this repo yet. Add real screenshots or a short recording here when available._
+
+<!-- readme-polish:end -->
+
 **A student dashboard for attendance, marks, assignments, and projects.**
 
 [Quick start](#quick-start) · [Screenshots](#screenshots) · [Project structure](#project-structure) · [MIT License](LICENSE)
