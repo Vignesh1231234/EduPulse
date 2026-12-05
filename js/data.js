@@ -40,7 +40,9 @@ Edu.state = {
   concernFilter: "all",
   certFilter: "all",
   feesFilter: "all",
-  notesSubject: "Mathematics"
+  notesSubject: "Mathematics",
+  papersSubject: "Mathematics",
+  marketFilter: "all"
 };
 
 /* ---------------- date helpers ---------------- */
@@ -322,6 +324,128 @@ Edu.notifications = [
 Edu.logins = {};
 Edu.session = null;
 
+/* ---------------- academics & eligibility ---------------- */
+Edu.academics = { cgpa: 8.24, sgpa: 8.61, creditsEarned: 96, creditsTotal: 120 };
+Edu.eligibilityRules = {
+  minAttendance: 75,
+  minInternal: 40,
+  minCgpa: 6.0,
+  scholarshipCgpa: 8.0,
+  placementCgpa: 6.5,
+  honorsCgpa: 9.0
+};
+
+/* ---------------- previous year papers ---------------- */
+Edu.papers = [
+  { id:"pp1", subject:"Mathematics", year:2025, exam:"Semester 5 Finals", code:"MA501", questions:[
+    { topic:"Linear Algebra", marks:12, difficulty:"Medium" }, { topic:"Probability", marks:10, difficulty:"Hard" },
+    { topic:"Differential Equations", marks:10, difficulty:"Medium" }, { topic:"Numerical Methods", marks:8, difficulty:"Easy" } ]},
+  { id:"pp2", subject:"Mathematics", year:2024, exam:"Semester 5 Finals", code:"MA501", questions:[
+    { topic:"Linear Algebra", marks:14, difficulty:"Hard" }, { topic:"Probability", marks:8, difficulty:"Medium" },
+    { topic:"Complex Analysis", marks:10, difficulty:"Medium" }, { topic:"Numerical Methods", marks:8, difficulty:"Easy" } ]},
+  { id:"pp3", subject:"Physics", year:2025, exam:"Semester 5 Finals", code:"PH501", questions:[
+    { topic:"Electromagnetism", marks:12, difficulty:"Medium" }, { topic:"Quantum Mechanics", marks:12, difficulty:"Hard" },
+    { topic:"Thermodynamics", marks:8, difficulty:"Easy" }, { topic:"Optics", marks:8, difficulty:"Medium" } ]},
+  { id:"pp4", subject:"Physics", year:2024, exam:"Semester 5 Finals", code:"PH501", questions:[
+    { topic:"Electromagnetism", marks:10, difficulty:"Medium" }, { topic:"Quantum Mechanics", marks:10, difficulty:"Hard" },
+    { topic:"Optics", marks:10, difficulty:"Medium" }, { topic:"Modern Physics", marks:10, difficulty:"Medium" } ]},
+  { id:"pp5", subject:"Chemistry", year:2025, exam:"Semester 5 Finals", code:"CH501", questions:[
+    { topic:"Organic Reactions", marks:12, difficulty:"Medium" }, { topic:"Thermodynamics", marks:10, difficulty:"Medium" },
+    { topic:"Electrochemistry", marks:10, difficulty:"Hard" }, { topic:"Polymers", marks:8, difficulty:"Easy" } ]},
+  { id:"pp6", subject:"Chemistry", year:2024, exam:"Semester 5 Finals", code:"CH501", questions:[
+    { topic:"Organic Reactions", marks:10, difficulty:"Hard" }, { topic:"Electrochemistry", marks:12, difficulty:"Medium" },
+    { topic:"Polymers", marks:10, difficulty:"Easy" }, { topic:" Spectroscopy", marks:8, difficulty:"Medium" } ]},
+  { id:"pp7", subject:"Computer Science", year:2025, exam:"Semester 5 Finals", code:"CS501", questions:[
+    { topic:"Data Structures", marks:12, difficulty:"Medium" }, { topic:"Graph Algorithms", marks:12, difficulty:"Hard" },
+    { topic:"DBMS", marks:10, difficulty:"Medium" }, { topic:"Operating Systems", marks:8, difficulty:"Medium" } ]},
+  { id:"pp8", subject:"Computer Science", year:2024, exam:"Semester 5 Finals", code:"CS501", questions:[
+    { topic:"Data Structures", marks:10, difficulty:"Medium" }, { topic:"Graph Algorithms", marks:10, difficulty:"Hard" },
+    { topic:"DBMS", marks:8, difficulty:"Medium" }, { topic:"Computer Networks", marks:12, difficulty:"Medium" } ]},
+  { id:"pp9", subject:"English", year:2025, exam:"Semester 5 Finals", code:"EN501", questions:[
+    { topic:"Victorian Novel", marks:12, difficulty:"Medium" }, { topic:"Essay Writing", marks:10, difficulty:"Easy" },
+    { topic:"Poetry Analysis", marks:10, difficulty:"Medium" }, { topic:"Comprehension", marks:8, difficulty:"Easy" } ]},
+  { id:"pp10", subject:"English", year:2024, exam:"Semester 5 Finals", code:"EN501", questions:[
+    { topic:"Victorian Novel", marks:10, difficulty:"Medium" }, { topic:"Poetry Analysis", marks:12, difficulty:"Medium" },
+    { topic:"Essay Writing", marks:10, difficulty:"Easy" }, { topic:"Grammar", marks:8, difficulty:"Easy" } ]},
+  { id:"pp11", subject:"History", year:2025, exam:"Semester 5 Finals", code:"HI501", questions:[
+    { topic:"Modern India", marks:12, difficulty:"Medium" }, { topic:"World Wars", marks:10, difficulty:"Medium" },
+    { topic:"Mughal Era", marks:10, difficulty:"Easy" }, { topic:"Independence Movement", marks:8, difficulty:"Medium" } ]},
+  { id:"pp12", subject:"History", year:2024, exam:"Semester 5 Finals", code:"HI501", questions:[
+    { topic:"Modern India", marks:10, difficulty:"Medium" }, { topic:"Independence Movement", marks:12, difficulty:"Medium" },
+    { topic:"World Wars", marks:8, difficulty:"Medium" }, { topic:"Ancient India", marks:10, difficulty:"Easy" } ]}
+];
+
+/* ---------------- resource marketplace ---------------- */
+Edu.resources = [
+  { id:"rs1", title:"DBMS Lab Manual", subject:"Computer Science", type:"Manual", uploader:"Aarav S.", downloads:34, rating:4.6, date: Edu.keyFromNow(-8) },
+  { id:"rs2", title:"Physics Lab Record (all experiments)", subject:"Physics", type:"Lab Notes", uploader:"Sneha K.", downloads:51, rating:4.8, date: Edu.keyFromNow(-12) },
+  { id:"rs3", title:"Linear Algebra Solved Question Bank", subject:"Mathematics", type:"Study Material", uploader:"Ravi M.", downloads:67, rating:4.4, date: Edu.keyFromNow(-5) },
+  { id:"rs4", title:"Operating Systems Cheat Sheet", subject:"Computer Science", type:"Study Material", uploader:"Vikram J.", downloads:45, rating:4.7, date: Edu.keyFromNow(-3) },
+  { id:"rs5", title:"Organic Chemistry Reaction Map", subject:"Chemistry", type:"Notes", uploader:"Meera P.", downloads:29, rating:4.3, date: Edu.keyFromNow(-15) },
+  { id:"rs6", title:"Victorian Novel Summary Notes", subject:"English", type:"Notes", uploader:"Ananya R.", downloads:18, rating:4.1, date: Edu.keyFromNow(-6) }
+];
+
+/* ---------------- developer network ---------------- */
+Edu.developers = [
+  { id:"dv1", name:"Sneha Kulkarni", year:"3rd Year CSE", skills:["React","Node.js","MongoDB"], looking:"Frontend teammate", project:"Campus Event App", contact:"sneha.k@college.edu", joined:false },
+  { id:"dv2", name:"Ravi Menon", year:"3rd Year CSE", skills:["Python","ML","TensorFlow"], looking:"ML engineer for hackathon", project:"AI Study Assistant", contact:"ravi.m@college.edu", joined:false },
+  { id:"dv3", name:"Vikram Joshi", year:"2nd Year ISE", skills:["Java","Spring Boot","SQL"], looking:"Backend partner", project:"Library Management System", contact:"vikram.j@college.edu", joined:false },
+  { id:"dv4", name:"Ananya Rao", year:"4th Year CSE", skills:["UI/UX","Figma","Flutter"], looking:"Mobile dev teammate", project:"Mental Health App", contact:"ananya.r@college.edu", joined:false },
+  { id:"dv5", name:"Karthik Nair", year:"2nd Year ECE", skills:["Arduino","C++","ROS"], looking:"Hardware + ML team", project:"Robotics Club Bot", contact:"karthik.n@college.edu", joined:false }
+];
+
+/* ---------------- campus marketplace ---------------- */
+Edu.books = [
+  { id:"bk1", title:"Engineering Mathematics III", author:"B.S. Grewal", price:280, condition:"Good", seller:"Ravi M. (CSE)", contact:"ravi.m@college.edu", status:"available" },
+  { id:"bk2", title:"Introduction to Algorithms", author:"CLRS", price:650, condition:"Like New", seller:"Sneha K. (CSE)", contact:"sneha.k@college.edu", status:"available" },
+  { id:"bk3", title:"Operating System Concepts", author:"Silberschatz", price:420, condition:"Fair", seller:"Vikram J. (ISE)", contact:"vikram.j@college.edu", status:"available" },
+  { id:"bk4", title:"Higher Engineering Mathematics", author:"B.S. Grewal", price:210, condition:"Good", seller:"Ananya R. (CSE)", contact:"ananya.r@college.edu", status:"sold" },
+  { id:"bk5", title:"Concepts of Physics Vol 1", author:"H.C. Verma", price:180, condition:"Good", seller:"Karthik N. (ECE)", contact:"karthik.n@college.edu", status:"available" }
+];
+
+/* ---------------- anonymous grievances ---------------- */
+Edu.grievances = [
+  { id:"gr1", category:"Infrastructure", text:"Projector in room B-204 is not working for two weeks.", severity:"medium", status:"open", date: Edu.keyFromNow(-4) },
+  { id:"gr2", category:"Academics", text:"Physics internal marks were uploaded very late.", severity:"low", status:"resolved", date: Edu.keyFromNow(-12) },
+  { id:"gr3", category:"Hostel", text:"Hot water is unavailable in block C on weekends.", severity:"medium", status:"in_review", date: Edu.keyFromNow(-2) }
+];
+
+/* ---------------- digital document hub ---------------- */
+Edu.documents = [
+  { id:"dc1", name:"Semester 5 Marksheet", type:"Marksheet", status:"verified", issued: Edu.keyFromNow(-120), size:"220 KB" },
+  { id:"dc2", name:"Bonafide Certificate", type:"Certificate", status:"verified", issued: Edu.keyFromNow(-60), size:"96 KB" },
+  { id:"dc3", name:"NOC - Industrial Visit", type:"NOC", status:"pending", issued: Edu.keyFromNow(-3), size:"88 KB" },
+  { id:"dc4", name:"Internship Certificate - Infosys", type:"Certificate", status:"verified", issued: Edu.keyFromNow(-30), size:"340 KB" },
+  { id:"dc5", name:"Transfer Certificate (draft)", type:"TC", status:"requested", issued: Edu.keyFromNow(0), size:"—" }
+];
+
+/* ---------------- official documents for the assistant ---------------- */
+Edu.collegeDocs = [
+  { id:"doc1", title:"Attendance Policy", category:"Academics",
+    text:"Minimum attendance is 75 percent per subject. Students below 75 percent are not eligible for semester exams unless medical leave is approved by the class teacher. Condonation up to 10 percent may be granted by the principal for valid reasons. Late arrivals count as late attendance." },
+  { id:"doc2", title:"Exam Eligibility Rules", category:"Exams",
+    text:"To appear for semester exams a student needs 75 percent attendance, no unpaid exam fees, internal marks of at least 40 percent, and a CGPA of at least 6.0. Students with active backlogs can still take exams for their current semester. Hall ticket is issued only after eligibility is cleared." },
+  { id:"doc3", title:"Fee Payment & Refund Policy", category:"Fees",
+    text:"Tuition fees are payable at the start of each semester. Exam fees must be paid before hall tickets are issued. Late payment attracts a fine of 100 rupees per week. Refunds are allowed within 14 days of payment for withdrawn courses; processing takes 10 working days." },
+  { id:"doc4", title:"Scholarship Policy", category:"Scholarships",
+    text:"Merit scholarships require a CGPA of 8.0 or higher and no active backlogs. SC/ST and OBC students can apply for government scholarships with family income below the prescribed limit. Applications open in July and January and must include income certificate, caste certificate and bank details." },
+  { id:"doc5", title:"Library Rules", category:"Library",
+    text:"Students may borrow 4 books for 14 days. Late returns attract 2 rupees per day per book. Reference books and journals are for in-library use only. Digital notes can be accessed from the Notes section of the portal. Lost books must be replaced or paid for at current price." },
+  { id:"doc6", title:"Hostel Rules", category:"Hostel",
+    text:"Hostel entry closes at 9:30 PM. Visitors are allowed only in the visitor area until 8 PM. Leave must be requested through the warden 24 hours in advance. Ragging or substance abuse leads to immediate disciplinary action." },
+  { id:"doc7", title:"Placement & Internship Policy", category:"Placement",
+    text:"Students with a CGPA of at least 6.5 and no active backlogs are eligible for campus placements. One offer is allowed per student; accepting a second offer requires approval from the placement cell. Internship certificates must be submitted to the department within 30 days of completion." },
+  { id:"doc8", title:"Anti-Ragging Policy", category:"Welfare",
+    text:"Ragging is strictly prohibited on campus and in hostels. Complaints can be raised anonymously through the Grievance section or the anti-ragging helpline. Disciplinary action includes suspension, and criminal complaints may be filed with the police." },
+  { id:"doc9", title:"CGPA & Grading System", category:"Academics",
+    text:"Grades are awarded on a 10 point scale: A+ is 10, A is 9, B+ is 8, B is 7, C+ is 6, C is 5, and F is a fail. SGPA is the semester average; CGPA is the cumulative average across semesters. To graduate you need a CGPA of 5.0 and zero active backlogs. Honors require a CGPA of 9.0." },
+  { id:"doc10", title:"Academic Calendar 2026", category:"Academics",
+    text:"Even semester starts in January, midterms are in March, and finals in May. Odd semester starts in July, midterms in September, and finals in November. Holidays are published in the Holiday List section. Results are announced 30 days after finals." }
+];
+
+/* ---------------- chat ---------------- */
+Edu.chat = [];
+
 Edu.applyMedicalLeave = function(cert){
   const from = cert.from;
   const to = cert.to;
@@ -354,9 +478,13 @@ Edu.save = function(){
       notes: Edu.notes, activityPoints: Edu.activityPoints, exams: Edu.exams,
       proctorship: Edu.proctorship, holidays: Edu.holidays, backlogs: Edu.backlogs,
       notifications: Edu.notifications, logins: Edu.logins, session: Edu.session,
+      resources: Edu.resources, developers: Edu.developers, books: Edu.books,
+      grievances: Edu.grievances, documents: Edu.documents,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
       concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
-      notesSubject: Edu.state.notesSubject
+      notesSubject: Edu.state.notesSubject,
+      papersSubject: Edu.state.papersSubject,
+      marketFilter: Edu.state.marketFilter
     }));
   }catch(e){
     console.warn("[EduPulse] localStorage save failed:", e.message);
@@ -384,7 +512,14 @@ Edu.load = function(){
       if(s.notifications) Edu.notifications = s.notifications;
       if(s.logins) Edu.logins = s.logins;
       if(s.session) Edu.session = s.session;
+      if(s.resources) Edu.resources = s.resources;
+      if(s.developers) Edu.developers = s.developers;
+      if(s.books) Edu.books = s.books;
+      if(s.grievances) Edu.grievances = s.grievances;
+      if(s.documents) Edu.documents = s.documents;
       if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;
+      if(s.papersSubject) Edu.state.papersSubject = s.papersSubject;
+      if(s.marketFilter) Edu.state.marketFilter = s.marketFilter;
       if(s.subject) Edu.state.subject = s.subject;
       if(s.assignFilter) Edu.state.assignFilter = s.assignFilter;
       if(s.concernFilter) Edu.state.concernFilter = s.concernFilter;

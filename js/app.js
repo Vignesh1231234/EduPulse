@@ -13,23 +13,39 @@
     activity: { title: "Activity Points", sub: "Upload activities and track your points out of 100." },
     exams: { title: "Exam History", sub: "Every exam result in one place." },
     proctorship: { title: "Proctorship Timetable", sub: "Your exam invigilation duties." },
-    holidays: { title: "Holiday List", sub: "College holidays and festivals." }
+    holidays: { title: "Holiday List", sub: "College holidays and festivals." },
+    assistant: { title: "AI Assistant", sub: "Answers from official college documents and your academic record." },
+    papers: { title: "Question Papers", sub: "Previous year papers with topic analysis." },
+    eligibility: { title: "Eligibility", sub: "Attendance, exam, CGPA and SGPA criteria at a glance." },
+    resources: { title: "Resource Marketplace", sub: "Share and download lab notes, manuals and study materials." },
+    network: { title: "Developer Network", sub: "Find teammates for your next project." },
+    market: { title: "Campus Market", sub: "Buy and sell books with your classmates." },
+    grievance: { title: "Grievances", sub: "Anonymous complaints with automatic category and urgency analysis." },
+    documents: { title: "Document Hub", sub: "Certificates, NOCs and official documents in one place." }
   };
 
   const NAV_ITEMS = [
-    { path: "/", label: "Dashboard", icon: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
-    { path: "/attendance", label: "Attendance", icon: "M3 4h18v16H3zM16 2v4M8 2v4M3 10h18" },
-    { path: "/marks", label: "Marks", icon: "M12 2l8.5 4.5L12 11 3.5 6.5 12 2zM5 12v6c0 2.5 2.5 4 7 4s7-1.5 7-4v-6" },
-    { path: "/assignments", label: "Assignments", icon: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2v4M16 2v4" },
-    { path: "/projects", label: "Projects", icon: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5" },
-    { path: "/notes", label: "Notes", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M8 7h8M8 11h6" },
-    { path: "/activity", label: "Activity Points", icon: "M12 2a7 7 0 0 1 7 7c0 3-2 5-3 7H8c-1-2-3-4-3-7a7 7 0 0 1 7-7zM8 19h8M9 22h6" },
-    { path: "/exams", label: "Exam History", icon: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" },
-    { path: "/proctorship", label: "Proctorship Timetable", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16h6" },
-    { path: "/holidays", label: "Holiday List", icon: "M12 3v18M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" },
-    { path: "/fees", label: "Fees", icon: "M3 7h18M3 11h18M5 7l2 10h10l2-10M9 15h6" },
-    { path: "/medical", label: "Medical Certificates", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15h6M12 12v6" },
-    { path: "/help", label: "Help Centre", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zm0-6v-1a3 3 0 0 0 2-5 2 2 0 1 0-4 0M12 17h.01" }
+    { path: "/", label: "Dashboard", group: "Academics", icon: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
+    { path: "/attendance", label: "Attendance", group: "Academics", icon: "M3 4h18v16H3zM16 2v4M8 2v4M3 10h18" },
+    { path: "/marks", label: "Marks", group: "Academics", icon: "M12 2l8.5 4.5L12 11 3.5 6.5 12 2zM5 12v6c0 2.5 2.5 4 7 4s7-1.5 7-4v-6" },
+    { path: "/assignments", label: "Assignments", group: "Academics", icon: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2v4M16 2v4" },
+    { path: "/projects", label: "Projects", group: "Academics", icon: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5" },
+    { path: "/notes", label: "Notes", group: "Academics", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M8 7h8M8 11h6" },
+    { path: "/activity", label: "Activity Points", group: "Academics", icon: "M12 2a7 7 0 0 1 7 7c0 3-2 5-3 7H8c-1-2-3-4-3-7a7 7 0 0 1 7-7zM8 19h8M9 22h6" },
+    { path: "/exams", label: "Exam History", group: "Exams & Schedule", icon: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" },
+    { path: "/proctorship", label: "Proctorship Timetable", group: "Exams & Schedule", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16h6" },
+    { path: "/holidays", label: "Holiday List", group: "Exams & Schedule", icon: "M12 3v18M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" },
+    { path: "/eligibility", label: "Eligibility", group: "Exams & Schedule", icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4" },
+    { path: "/assistant", label: "AI Assistant", group: "AI Tools", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8M8 13h5" },
+    { path: "/papers", label: "Question Papers", group: "AI Tools", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6" },
+    { path: "/resources", label: "Resources", group: "Campus & Community", icon: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" },
+    { path: "/network", label: "Developer Network", group: "Campus & Community", icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
+    { path: "/market", label: "Campus Market", group: "Campus & Community", icon: "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" },
+    { path: "/grievance", label: "Grievances", group: "Campus & Community", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zM12 8v4M12 16h.01" },
+    { path: "/documents", label: "Document Hub", group: "Campus & Community", icon: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" },
+    { path: "/fees", label: "Fees", group: "Student Services", icon: "M3 7h18M3 11h18M5 7l2 10h10l2-10M9 15h6" },
+    { path: "/medical", label: "Medical Certificates", group: "Student Services", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15h6M12 12v6" },
+    { path: "/help", label: "Help Centre", group: "Student Services", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zm0-6v-1a3 3 0 0 0 2-5 2 2 0 1 0-4 0M12 17h.01" }
   ];
 
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
@@ -52,6 +68,122 @@
     if(!dot) return;
     const unread = Edu.notifications.filter(function(n){ return !n.read; }).length;
     dot.style.display = unread ? "block" : "none";
+  }
+
+  /* ---------------- eligibility engine ---------------- */
+  function examFeeDue(){
+    return Edu.fees.filter(function(f){ return f.category === "Exam" && f.status !== "paid"; }).reduce(function(s,f){ return s + f.amount; }, 0);
+  }
+
+  function eligibilityReport(){
+    const rules = Edu.eligibilityRules;
+    const att = Edu.overallAttendance();
+    const mk = Edu.overallMarks();
+    const feeDue = examFeeDue();
+    const activeBacklogs = Edu.backlogs.filter(function(b){ return b.status === "active"; }).length;
+    const cgpa = Edu.academics.cgpa;
+    const item = function(scope, name, pass, detail, fix){
+      return { scope: scope, name: name, pass: pass, detail: detail, fix: fix };
+    };
+    return {
+      exam: [
+        item("Exam", "Attendance ≥ " + rules.minAttendance + "%", att.rate >= rules.minAttendance, att.rate + "% overall", "Attend more classes or submit an approved medical certificate."),
+        item("Exam", "Exam fees paid", feeDue === 0, feeDue ? "₹" + feeDue.toLocaleString("en-IN") + " due" : "All cleared", "Pay the exam fee in the Fees section."),
+        item("Exam", "Internal marks ≥ " + rules.minInternal + "%", mk.avg >= rules.minInternal, mk.avg + "% average", "Improve internals by resubmitting assignments."),
+        item("Exam", "CGPA ≥ " + rules.minCgpa.toFixed(1), cgpa >= rules.minCgpa, cgpa.toFixed(2) + " CGPA", "Clear backlogs and improve grades.")
+      ],
+      placement: [
+        item("Placement", "CGPA ≥ " + rules.placementCgpa.toFixed(1), cgpa >= rules.placementCgpa, cgpa.toFixed(2) + " CGPA", "Raise your CGPA above the placement cut-off."),
+        item("Placement", "No active backlogs", activeBacklogs === 0, activeBacklogs + " active", "Clear active backlogs to unlock campus placements.")
+      ],
+      scholarship: [
+        item("Scholarship", "CGPA ≥ " + rules.scholarshipCgpa.toFixed(1), cgpa >= rules.scholarshipCgpa, cgpa.toFixed(2) + " CGPA", "Merit scholarships need a CGPA of " + rules.scholarshipCgpa + " or higher."),
+        item("Scholarship", "No active backlogs", activeBacklogs === 0, activeBacklogs + " active", "Clear active backlogs to apply for merit scholarships.")
+      ],
+      honors: [
+        item("Honors", "CGPA ≥ " + rules.honorsCgpa.toFixed(1), cgpa >= rules.honorsCgpa, cgpa.toFixed(2) + " CGPA", "Honors degree requires a CGPA of " + rules.honorsCgpa + ".")
+      ]
+    };
+  }
+
+  /* ---------------- document-grounded assistant ---------------- */
+  const CHAT_STOP = new Set(["the","and","for","what","how","is","are","of","to","in","a","an","do","does","i","my","can","should","with","on","about","college","please","tell","me","when","where","which","will","from","by","be","it","this","that"]);
+
+  function docAnswer(q){
+    const tokens = q.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter(function(t){ return t.length > 2 && !CHAT_STOP.has(t); });
+    if(!tokens.length) return null;
+    let best = null, bestScore = 0;
+    Edu.collegeDocs.forEach(function(doc){
+      const title = (doc.title + " " + doc.category).toLowerCase();
+      const body = doc.text.toLowerCase();
+      let score = 0;
+      tokens.forEach(function(t){
+        if(title.includes(t)) score += 3;
+        else if(body.includes(t)) score += 1;
+      });
+      if(score > bestScore){ bestScore = score; best = doc; }
+    });
+    if(!best || bestScore < 3) return null;
+    const sentences = best.text.split(". ").filter(function(s){ return tokens.some(function(t){ return s.toLowerCase().includes(t); }); });
+    const excerpt = sentences.length ? sentences.slice(0, 3).join(". ") : best.text;
+    return { text: excerpt, source: best.title };
+  }
+
+  function personalAnswer(q){
+    const att = Edu.overallAttendance();
+    const mk = Edu.overallMarks();
+    const rules = Edu.eligibilityRules;
+    const active = Edu.backlogs.filter(function(b){ return b.status === "active"; }).length;
+    const pending = Edu.backlogs.filter(function(b){ return b.status === "pending"; }).length;
+    const cleared = Edu.backlogs.filter(function(b){ return b.status === "cleared"; }).length;
+    const feeDue = Edu.fees.filter(function(f){ return f.status !== "paid"; }).reduce(function(s,f){ return s + f.amount; }, 0);
+    const rep = eligibilityReport();
+
+    if(/attendance|present|absent|bunk|75/.test(q)){
+      const low = Edu.SUBJECTS.map(function(s){ return { s:s, r:Edu.subjectStats(s).rate }; }).sort(function(a,b){ return a.r - b.r; })[0];
+      return "Your overall attendance is " + att.rate + "% (" + att.present + " present, " + att.late + " late, " + att.absent + " absent, " + (att.medical||0) + " medical of " + att.total + " classes). The minimum is " + rules.minAttendance + "%, so you are " + (att.rate >= rules.minAttendance ? "above the limit ✅" : "below the limit ❌") + ". Your lowest subject is " + low.s + " at " + low.r + "%.";
+    }
+    if(/sgpa/.test(q)) return "Your latest SGPA is " + Edu.academics.sgpa.toFixed(2) + " with " + Edu.academics.creditsEarned + " of " + Edu.academics.creditsTotal + " credits earned.";
+    if(/cgpa|gpa|grade point/.test(q)) return "Your CGPA is " + Edu.academics.cgpa.toFixed(2) + " and your latest SGPA is " + Edu.academics.sgpa.toFixed(2) + ". Scholarships need " + rules.scholarshipCgpa.toFixed(1) + ", placements need " + rules.placementCgpa.toFixed(1) + ", and honors needs " + rules.honorsCgpa.toFixed(1) + ".";
+    if(/backlog|arrear|fail/.test(q)) return "You have " + active + " active, " + pending + " pending (result awaited) and " + cleared + " cleared backlogs." + (active ? " Active: " + Edu.backlogs.filter(function(b){ return b.status === "active"; }).map(function(b){ return b.subject; }).join(", ") + "." : "");
+    if(/eligible|eligibility|exam|hall ticket/.test(q)){
+      const bad = rep.exam.filter(function(x){ return !x.pass; });
+      return bad.length === 0
+        ? "You are eligible for semester exams ✅. Attendance, fees, internals and CGPA all meet the criteria."
+        : "You are not yet eligible for exams ❌. Missing: " + bad.map(function(x){ return x.name + " (" + x.detail + ")"; }).join("; ") + ". Fix: " + bad.map(function(x){ return x.fix; }).join(" ");
+    }
+    if(/marks|score|percentage|grade/.test(q)) return "Your average marks are " + mk.avg + "% (" + mk.grade.letter + " · " + mk.grade.label + "). Best subject: " + mk.best.sub + " (" + mk.best.p + "%), weakest: " + mk.worst.sub + " (" + mk.worst.p + "%).";
+    if(/fee|due|payment|paid/.test(q)) return feeDue ? "You have ₹" + feeDue.toLocaleString("en-IN") + " in unpaid fees. Pay them from the Fees section to avoid late fines." : "All your fees are paid ✅.";
+    if(/assignment|deadline|homework|submission/.test(q)){
+      const pend = Edu.assignments.filter(function(a){ return a.status === "pending"; });
+      const over = pend.filter(function(a){ return a.due < Edu.todayKey(); });
+      const next = Edu.assignments.filter(function(a){ return a.status === "pending"; }).sort(function(a,b){ return a.due.localeCompare(b.due); })[0];
+      return "You have " + pend.length + " pending assignments" + (over.length ? " (" + over.length + " overdue)" : "") + (next ? ". Next due: " + next.title + " on " + Edu.fmtDate(Edu.dateFromKey(next.due)) : "") + ".";
+    }
+    if(/activity point/.test(q)){
+      const pts = Edu.activityPoints.filter(function(a){ return a.status === "approved"; }).reduce(function(s,a){ return s + a.points; }, 0);
+      return "You have " + pts + " approved activity points out of " + Edu.activityMax + " (" + Math.round(pts / Edu.activityMax * 100) + "%).";
+    }
+    return null;
+  }
+
+  function chatAnswer(q){
+    const firstPerson = /\b(my|me|i|i'm|am|mine|myself)\b/i.test(q);
+    const p = personalAnswer(q.toLowerCase());
+    const d = docAnswer(q);
+    if(firstPerson && p) return { text: p, source: "Your academic record" };
+    if(d) return d;
+    if(p) return { text: p, source: "Your academic record" };
+    return { text: "I couldn't find that in the official college documents. Try asking about attendance, exams, fees, scholarships, library, hostel, placements, CGPA rules or holidays - or ask about your own attendance, marks, CGPA or backlogs.", source: null };
+  }
+
+  function askChat(q){
+    Edu.chat.push({ role: "user", text: q });
+    const a = chatAnswer(q);
+    Edu.chat.push({ role: "bot", text: a.text, source: a.source });
+    setView("assistant");
+    const log = document.getElementById("chatLog");
+    if(log) log.scrollTop = log.scrollHeight;
   }
 
   /* ---------------- login ---------------- */
@@ -986,6 +1118,340 @@
       </div>`;
   }
 
+  /* ---------------- AI assistant ---------------- */
+  function renderAssistant(){
+    const msgs = Edu.chat.map(function(m){
+      if(m.role === "user") return `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div></div>`;
+      return `<div class="chat-msg bot"><div class="chat-avatar">AI</div><div class="chat-bubble">${esc(m.text)}${m.source ? `<div class="chat-source">Source: ${esc(m.source)}</div>` : ""}</div></div>`;
+    }).join("");
+    const suggestions = ["Am I eligible for exams?", "Attendance policy", "My CGPA", "Scholarship requirements", "Library rules", "My backlogs"];
+    const att = Edu.overallAttendance();
+    const mk = Edu.overallMarks();
+    const activeBacklogs = Edu.backlogs.filter(function(b){ return b.status === "active"; }).length;
+    const feeDue = Edu.fees.filter(function(f){ return f.status !== "paid"; }).reduce(function(s,f){ return s + f.amount; }, 0);
+    const insights = [
+      att.rate < 75 ? { cls:"red", text:"Attendance is " + att.rate + "% - below the 75% exam limit." } : { cls:"green", text:"Attendance is " + att.rate + "% - above the 75% limit." },
+      activeBacklogs ? { cls:"amber", text:activeBacklogs + " active backlog(s) block placements." } : { cls:"green", text:"No active backlogs." },
+      feeDue ? { cls:"amber", text:"₹" + feeDue.toLocaleString("en-IN") + " in fees is still due." } : { cls:"green", text:"All fees paid." },
+      { cls:"violet", text:"Average marks " + mk.avg + "% · CGPA " + Edu.academics.cgpa.toFixed(2) + " · SGPA " + Edu.academics.sgpa.toFixed(2) }
+    ];
+    return `
+      <div class="assistant-grid">
+        <div class="card chat-card">
+          <div class="card-head"><div><div class="card-title">EduPulse Assistant</div><div class="card-sub">Grounded in official college documents + your academic record</div></div><span class="badge violet">Docs + you</span></div>
+          <div class="chat-log" id="chatLog">
+            ${msgs || `<div class="chat-msg bot"><div class="chat-avatar">AI</div><div class="chat-bubble">Hi Aarav! Ask me about college rules (attendance, exams, fees, scholarships…), or about your own attendance, marks, CGPA and backlogs.</div></div>`}
+          </div>
+          <div class="chat-suggest">
+            ${suggestions.map(function(s){ return `<button class="chip" data-act="chat-suggest" data-q="${esc(s)}">${esc(s)}</button>`; }).join("")}
+          </div>
+          <form id="form-chat" class="chat-input" data-type="chat">
+            <input name="message" placeholder="Ask about attendance, exams, fees, scholarships…" autocomplete="off" required/>
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Academic Insights</div><div class="card-sub">Your personal assistant summary</div></div></div>
+            <div class="stack" style="gap:10px">
+              ${insights.map(function(i){ return `<div class="insight-row"><span class="pill ${i.cls}">${i.cls === "red" ? "!" : i.cls === "amber" ? "!" : "✓"}</span><span>${esc(i.text)}</span></div>`; }).join("")}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Known Documents</div><div class="card-sub">The assistant answers from these sources</div></div></div>
+            <div class="teacher-list" style="grid-template-columns:1fr">
+              ${Edu.collegeDocs.map(function(d){ return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">${esc(d.title)}</div><div class="teacher-name">${esc(d.category)}</div></div></div>`; }).join("")}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- question papers ---------------- */
+  function renderPapers(){
+    const sub = Edu.state.papersSubject || Edu.SUBJECTS[0];
+    const papers = Edu.papers.filter(function(p){ return p.subject === sub; }).sort(function(a,b){ return b.year - a.year; });
+    const topicMap = {};
+    papers.forEach(function(p){
+      p.questions.forEach(function(q){
+        if(!topicMap[q.topic]) topicMap[q.topic] = { topic:q.topic, count:0, marks:0 };
+        topicMap[q.topic].count++;
+        topicMap[q.topic].marks += q.marks;
+      });
+    });
+    const topics = Object.keys(topicMap).map(function(k){ return topicMap[k]; }).sort(function(a,b){ return b.count - a.count || b.marks - a.marks; });
+    const maxCount = Math.max(1, ...topics.map(function(t){ return t.count; }));
+    const diffCls = { Easy:"green", Medium:"amber", Hard:"red" };
+    return `
+      <div class="subject-chips">
+        ${Edu.SUBJECTS.map(function(s){ return `<button class="chip ${s===sub ? "active" : ""}" data-act="papers-subject" data-sub="${esc(s)}">${esc(s)}<span class="chip-pct">${Edu.papers.filter(function(p){ return p.subject === s; }).length}</span></button>`; }).join("")}
+      </div>
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Topic Analysis</div><div class="card-sub">${esc(sub)} · most repeated topics across ${papers.length} papers</div></div></div>
+          <div class="stack" style="gap:13px">
+            ${topics.map(function(t){
+              return `<div class="mini-row">
+                <div class="mini-head"><span>${esc(t.topic)}</span><b>${t.count}× · ${t.marks} marks</b></div>
+                <div class="progress"><i style="width:${Math.round(t.count/maxCount*100)}%"></i></div>
+              </div>`;
+            }).join("") || '<div class="empty">No papers yet.</div>'}
+          </div>
+        </div>
+        <div class="stack">
+          ${papers.map(function(p){
+            return `<div class="card paper-card">
+              <div class="card-head"><div><div class="card-title">${esc(p.exam)} · ${p.year}</div><div class="card-sub">${esc(p.subject)} · ${esc(p.code)}</div></div><span class="badge violet">${p.questions.length} questions</span></div>
+              <div class="stack" style="gap:8px">
+                ${p.questions.map(function(q){
+                  return `<div class="paper-row"><span>${esc(q.topic)}</span><span class="pill ${diffCls[q.difficulty] || "neutral"}">${esc(q.difficulty)}</span><b>${q.marks}</b></div>`;
+                }).join("")}
+              </div>
+            </div>`;
+          }).join("") || '<div class="card empty">No papers for this subject.</div>'}
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- eligibility ---------------- */
+  function renderEligibility(){
+    const rep = eligibilityReport();
+    const att = Edu.overallAttendance();
+    const examOk = rep.exam.every(function(x){ return x.pass; });
+    const row = function(x){
+      return `<div class="elig-row">
+        <span class="elig-mark ${x.pass ? "pass" : "fail"}">${x.pass ? "✓" : "✗"}</span>
+        <div class="elig-main"><div class="elig-name">${esc(x.name)}</div><div class="muted small">${esc(x.detail)}${x.pass ? "" : " · " + esc(x.fix)}</div></div>
+        <span class="pill ${x.pass ? "green" : "red"}">${x.pass ? "Eligible" : "Not eligible"}</span>
+      </div>`;
+    };
+    const subjRows = Edu.SUBJECTS.map(function(s){
+      const st = Edu.subjectStats(s);
+      const ok = st.rate >= Edu.eligibilityRules.minAttendance;
+      return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">${esc(s)}</div><div class="teacher-name">${esc(teacherOf(s))}</div></div><span class="pill ${ok ? "green" : "red"}">${st.rate}%</span></div>`;
+    }).join("");
+    return `
+      <div class="stat-grid">
+        <div class="card stat-card"><div class="stat-icon ${examOk ? "si-green" : "si-rose"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="stat-meta"><div class="stat-label">Exam Eligibility</div><div class="stat-value">${examOk ? "Eligible" : "Not yet"}</div><div class="stat-sub">${rep.exam.filter(function(x){ return x.pass; }).length}/${rep.exam.length} criteria met</div></div></div>
+        <div class="card stat-card"><div class="stat-icon ${att.rate >= 75 ? "si-green" : "si-amber"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Attendance</div><div class="stat-value">${att.rate}%</div><div class="stat-sub">Minimum required: ${Edu.eligibilityRules.minAttendance}%</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">CGPA · SGPA</div><div class="stat-value">${Edu.academics.cgpa.toFixed(2)} · ${Edu.academics.sgpa.toFixed(2)}</div><div class="stat-sub">${Edu.academics.creditsEarned}/${Edu.academics.creditsTotal} credits earned</div></div></div>
+      </div>
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Semester Exam Eligibility</div><div class="card-sub">Required to receive a hall ticket</div></div><span class="badge ${examOk ? "green" : "red"}">${examOk ? "Cleared" : "Action needed"}</span></div>
+          <div class="stack" style="gap:6px">${rep.exam.map(row).join("")}</div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">CGPA / SGPA Criteria</div><div class="card-sub">Scholarship · Placement · Honors</div></div></div>
+            <div class="stack" style="gap:6px">${rep.scholarship.concat(rep.placement, rep.honors).map(row).join("")}</div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Attendance by Subject</div><div class="card-sub">75% needed in each subject</div></div></div>
+            <div class="teacher-list" style="grid-template-columns:1fr">${subjRows}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- resource marketplace ---------------- */
+  function renderResources(){
+    const rows = Edu.resources.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }).map(function(r){
+      return `<div class="card res-card">
+        <div class="res-icon">${esc((r.type || "FILE").slice(0,4).toUpperCase())}</div>
+        <div class="res-main">
+          <div class="res-title">${esc(r.title)}</div>
+          <div class="res-meta"><span class="subject-tag">${esc(r.subject)}</span><span>·</span><span>${esc(r.type)}</span><span>·</span><span>by ${esc(r.uploader)}</span><span>·</span><span>${r.downloads} downloads</span><span>·</span><span>★ ${r.rating}</span></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-act="download-resource" data-id="${r.id}">Download</button>
+      </div>`;
+    }).join("");
+    return `
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Share a Resource</div><div class="card-sub">Upload lab notes, manuals or study material for your classmates.</div></div></div>
+        <form id="form-resource" class="form-grid" data-type="resource">
+          <div class="form-grid-2">
+            <div class="field"><label>Title</label><input name="title" required placeholder="e.g. DBMS Lab Manual"/></div>
+            <div class="field"><label>Subject</label><select name="subject">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}">${esc(s)}</option>`; }).join("")}<option value="General">General</option></select></div>
+            <div class="field"><label>Type</label><select name="rtype"><option>Manual</option><option>Lab Notes</option><option>Notes</option><option>Study Material</option><option>Question Bank</option></select></div>
+            <div class="field"><label>File</label><input name="file" type="file" required /></div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Share Resource</button></div>
+        </form>
+      </div>
+      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">Shared by Students</div><span class="badge neutral">${Edu.resources.length} resources</span></div>
+      <div class="res-list">${rows}</div>`;
+  }
+
+  /* ---------------- developer network ---------------- */
+  function initials(name){ return String(name || "?").split(" ").map(function(w){ return w[0] || ""; }).slice(0,2).join("").toUpperCase(); }
+
+  function renderNetwork(){
+    const cards = Edu.developers.map(function(d){
+      return `<div class="card dev-card">
+        <div class="dev-head">
+          <div class="avatar dev-avatar">${esc(initials(d.name))}</div>
+          <div class="dev-who"><div class="dev-name">${esc(d.name)}</div><div class="muted small">${esc(d.year)}</div></div>
+        </div>
+        <div class="tech">${d.skills.map(function(s){ return `<span class="tech-tag">${esc(s)}</span>`; }).join("")}</div>
+        <div class="dev-looking">Looking for: <b>${esc(d.looking)}</b></div>
+        <div class="dev-meta">Project: ${esc(d.project)}<br/>${esc(d.contact)}</div>
+        <button class="btn ${d.joined ? "btn-ghost" : "btn-primary"} btn-sm" data-act="join-dev" data-id="${d.id}" ${d.joined ? "disabled" : ""}>${d.joined ? "Request sent ✓" : "Join project"}</button>
+      </div>`;
+    }).join("");
+    return `
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Post a Team Opening</div><div class="card-sub">Tell others what you're building and who you need.</div></div></div>
+        <form id="form-devpost" class="form-grid" data-type="devpost">
+          <div class="form-grid-2">
+            <div class="field"><label>Project</label><input name="project" required placeholder="e.g. Campus Event App"/></div>
+            <div class="field"><label>Looking for</label><input name="looking" required placeholder="e.g. Backend developer"/></div>
+            <div class="field"><label>Your skills</label><input name="skills" placeholder="React, Node.js (comma separated)"/></div>
+            <div class="field"><label>Contact email</label><input name="contact" type="email" required placeholder="you@college.edu"/></div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Post Opening</button></div>
+        </form>
+      </div>
+      <div class="dev-grid">${cards}</div>`;
+  }
+
+  /* ---------------- campus market ---------------- */
+  function renderMarket(){
+    const f = Edu.state.marketFilter || "all";
+    const list = Edu.books.filter(function(b){ return f === "all" ? true : b.status === f; });
+    const rows = list.map(function(b){
+      const sold = b.status === "sold";
+      return `<div class="card book-card ${sold ? "sold" : ""}">
+        <div class="book-cover">${esc(b.title.split(" ").slice(0,2).join(" "))}</div>
+        <div class="book-main">
+          <div class="book-title">${esc(b.title)}</div>
+          <div class="book-meta">${esc(b.author)} · ${esc(b.condition)} · ${esc(b.seller)}</div>
+          <div class="book-meta">${esc(b.contact)}</div>
+        </div>
+        <div class="book-side">
+          <div class="book-price">₹${Number(b.price).toLocaleString("en-IN")}</div>
+          ${sold ? `<span class="pill red">Sold</span>` : `<span class="pill green">Available</span>`}
+          ${!sold ? `<button class="btn btn-ghost btn-sm" data-act="mark-sold" data-id="${b.id}">Mark sold</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    return `
+      <div class="filter-row">
+        ${[["all","All"],["available","Available"],["sold","Sold"]].map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="market-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+      </div>
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Sell a Book</div><div class="card-sub">List your textbooks for other students.</div></div></div>
+        <form id="form-book" class="form-grid" data-type="book">
+          <div class="form-grid-2">
+            <div class="field"><label>Title</label><input name="title" required placeholder="e.g. Engineering Mathematics III"/></div>
+            <div class="field"><label>Author</label><input name="author" required placeholder="e.g. B.S. Grewal"/></div>
+            <div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" value="200" required/></div>
+            <div class="field"><label>Condition</label><select name="condition"><option>Like New</option><option>Good</option><option>Fair</option></select></div>
+            <div class="field"><label>Contact email</label><input name="contact" type="email" required placeholder="you@college.edu"/></div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Post Listing</button></div>
+        </form>
+      </div>
+      <div class="book-list">${rows || '<div class="card empty">No books in this view.</div>'}</div>`;
+  }
+
+  /* ---------------- grievances ---------------- */
+  function analyseGrievance(text, chosen){
+    const t = String(text).toLowerCase();
+    let category = chosen && chosen !== "auto" ? chosen : "Other";
+    if(!chosen || chosen === "auto"){
+      const map = [
+        ["Harassment", /harass|ragging|abuse|threat|bully/],
+        ["Infrastructure", /projector|water|light|wifi|internet|classroom|lab|broken|repair|fan|ac\b/],
+        ["Academics", /marks|teacher|exam|attendance|grade|syllabus|class/],
+        ["Hostel", /hostel|warden|room|mess|food/],
+        ["Fees", /fee|refund|fine|payment|scholarship/]
+      ];
+      const hit = map.find(function(m){ return m[1].test(t); });
+      if(hit) category = hit[0];
+    }
+    let severity = "low";
+    if(/urgent|immediate|emergency|unsafe|health|harass|threat|danger|broken/.test(t)) severity = "high";
+    else if(/late|delay|weeks|repeat|again|not working|unavailable/.test(t)) severity = "medium";
+    return { category: category, severity: severity };
+  }
+
+  function renderGrievance(){
+    const cats = {};
+    const sev = { high:0, medium:0, low:0 };
+    Edu.grievances.forEach(function(g){
+      cats[g.category] = (cats[g.category] || 0) + 1;
+      sev[g.severity] = (sev[g.severity] || 0) + 1;
+    });
+    const sevBadge = { high:["red","High"], medium:["amber","Medium"], low:["green","Low"] };
+    const stBadge = { open:["red","Open"], in_review:["amber","In Review"], resolved:["green","Resolved"] };
+    const rows = Edu.grievances.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }).map(function(g){
+      const s = sevBadge[g.severity] || ["neutral", g.severity];
+      const st = stBadge[g.status] || ["neutral", g.status];
+      return `<div class="card griev-row">
+        <div class="griev-main">
+          <div class="griev-title">${esc(g.category)} <span class="muted small">· ${Edu.fmtDate(Edu.dateFromKey(g.date))}</span></div>
+          <div class="griev-text">${esc(g.text)}</div>
+        </div>
+        <div class="griev-side"><span class="pill ${s[0]}">Urgency: ${s[1]}</span><span class="pill ${st[0]}">${st[1]}</span></div>
+      </div>`;
+    }).join("");
+    return `
+      <div class="split-grid">
+        <div class="card form-card">
+          <div class="card-head"><div><div class="card-title">Raise an Anonymous Grievance</div><div class="card-sub">No name is stored. The analyser detects the category and urgency.</div></div></div>
+          <form id="form-grievance" class="form-grid" data-type="grievance">
+            <div class="field"><label>What happened?</label><textarea name="text" required placeholder="Describe the issue. Example: the projector in room B-204 has been broken for two weeks."></textarea></div>
+            <div class="field"><label>Category</label><select name="category"><option value="auto">Auto-detect</option><option>Infrastructure</option><option>Academics</option><option>Hostel</option><option>Fees</option><option>Harassment</option><option>Other</option></select></div>
+            <div class="modal-foot"><button class="btn btn-primary" type="submit">Submit Anonymously</button></div>
+          </form>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Analyser Summary</div><div class="card-sub">Auto-categorised from all grievances</div></div><span class="badge violet">${Edu.grievances.length} reports</span></div>
+            <div class="mini-row"><div class="mini-head"><span>High urgency</span><b>${sev.high}</b></div><div class="progress"><i style="width:${Math.round(sev.high/Math.max(1,Edu.grievances.length)*100)}%; background:#f43f5e"></i></div></div>
+            <div class="mini-row" style="margin-top:10px"><div class="mini-head"><span>Medium urgency</span><b>${sev.medium}</b></div><div class="progress"><i style="width:${Math.round(sev.medium/Math.max(1,Edu.grievances.length)*100)}%; background:#f59e0b"></i></div></div>
+            <div class="mini-row" style="margin-top:10px"><div class="mini-head"><span>Low urgency</span><b>${sev.low}</b></div><div class="progress"><i style="width:${Math.round(sev.low/Math.max(1,Edu.grievances.length)*100)}%; background:#10b981"></i></div></div>
+            <div class="assign-submission" style="margin-top:14px">
+              ${Object.keys(cats).map(function(c){ return `<span class="pill blue">${esc(c)} · ${cats[c]}</span>`; }).join("")}
+            </div>
+          </div>
+          <div class="card-head" style="margin:4px 2px 0"><div class="card-title">Recent Reports</div></div>
+          <div class="help-list">${rows}</div>
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- document hub ---------------- */
+  function renderDocuments(){
+    const stBadge = { verified:["green","Verified"], pending:["amber","Pending"], requested:["blue","Requested"], rejected:["red","Rejected"] };
+    const rows = Edu.documents.slice().sort(function(a,b){ return (b.issued||"").localeCompare(a.issued||""); }).map(function(d){
+      const s = stBadge[d.status] || ["neutral", d.status];
+      return `<div class="card doc-row">
+        <div class="doc-icon">${esc(d.type.slice(0,4).toUpperCase())}</div>
+        <div class="doc-main">
+          <div class="doc-title">${esc(d.name)}</div>
+          <div class="doc-meta"><span class="pill violet">${esc(d.type)}</span><span>·</span><span>Issued ${Edu.fmtDate(Edu.dateFromKey(d.issued))}</span><span>·</span><span>${esc(d.size)}</span></div>
+        </div>
+        <span class="pill ${s[0]}">${s[1]}</span>
+        <button class="btn btn-ghost btn-sm" data-act="download-doc" data-id="${d.id}">Download</button>
+      </div>`;
+    }).join("");
+    return `
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Request a Document</div><div class="card-sub">Certificates, NOCs, bonafides and transcripts from the office.</div></div></div>
+        <form id="form-docrequest" class="form-grid" data-type="docrequest">
+          <div class="form-grid-2">
+            <div class="field"><label>Document type</label><select name="dtype"><option>NOC</option><option>Bonafide</option><option>Marksheet</option><option>Transcript</option><option>Transfer Certificate</option><option>Internship Certificate</option></select></div>
+            <div class="field"><label>Reason</label><input name="reason" required placeholder="e.g. Industrial visit NOC"/></div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit Request</button></div>
+        </form>
+      </div>
+      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">My Documents</div><span class="badge neutral">${Edu.documents.length} stored</span></div>
+      <div class="doc-list">${rows}</div>`;
+  }
+
   const renderers = {
     dashboard: renderDashboard,
     attendance: renderAttendance,
@@ -999,7 +1465,15 @@
     activity: renderActivity,
     exams: renderExams,
     proctorship: renderProctorship,
-    holidays: renderHolidays
+    holidays: renderHolidays,
+    assistant: renderAssistant,
+    papers: renderPapers,
+    eligibility: renderEligibility,
+    resources: renderResources,
+    network: renderNetwork,
+    market: renderMarket,
+    grievance: renderGrievance,
+    documents: renderDocuments
   };
 
   function setView(name){
@@ -1030,6 +1504,8 @@
       const barData = Edu.SUBJECTS.map(function(s){ return { label:s, value:Edu.subjectPercent(s) }; }).sort(function(a,b){ return b.value-a.value; });
       Edu.charts.bars(marksBars, barData);
     }
+    const chatLog = document.getElementById("chatLog");
+    if(chatLog) chatLog.scrollTop = chatLog.scrollHeight;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1179,6 +1655,48 @@
       setView("notes");
       return;
     }
+    if(act === "papers-subject"){
+      Edu.state.papersSubject = sub;
+      Edu.save();
+      setView("papers");
+      return;
+    }
+    if(act === "market-filter"){
+      Edu.state.marketFilter = val;
+      Edu.save();
+      setView("market");
+      return;
+    }
+    if(act === "chat-suggest"){
+      askChat(actEl.getAttribute("data-q"));
+      return;
+    }
+    if(act === "join-dev"){
+      const dev = Edu.developers.find(function(x){ return x.id === id; });
+      if(dev && !dev.joined){
+        dev.joined = true;
+        Edu.save();
+        notify("Team request sent", "You asked to join " + dev.project, "network");
+        toast("Request sent to " + dev.name);
+        setView("network");
+      }
+      return;
+    }
+    if(act === "mark-sold"){
+      const book = Edu.books.find(function(x){ return x.id === id; });
+      if(book){ book.status = "sold"; Edu.save(); toast("Marked as sold"); setView("market"); }
+      return;
+    }
+    if(act === "download-resource"){
+      const res = Edu.resources.find(function(x){ return x.id === id; });
+      if(res){ res.downloads++; Edu.save(); toast(res.title + " · demo download"); setView("resources"); }
+      return;
+    }
+    if(act === "download-doc"){
+      const doc = Edu.documents.find(function(x){ return x.id === id; });
+      toast(doc ? doc.name + " · demo download" : "Document not found");
+      return;
+    }
     if(act === "open-note"){
       const note = Edu.notes.find(function(n){ return n.id === id; });
       toast(note ? note.title + " · demo file preview" : "Note not found");
@@ -1308,6 +1826,73 @@
       setView("help");
       return;
     }
+    if(type === "chat"){
+      const input = form.querySelector('[name="message"]');
+      const q = input.value.trim();
+      if(!q) return;
+      askChat(q);
+      return;
+    }
+    if(type === "resource"){
+      const title = form.querySelector('[name="title"]').value.trim();
+      const subject = form.querySelector('[name="subject"]').value;
+      const rtype = form.querySelector('[name="rtype"]').value;
+      const fileInput = form.querySelector('[name="file"]');
+      if(!title || !fileInput.files.length){ toast("Please fill in all fields"); return; }
+      Edu.resources.unshift({ id:"rs"+Date.now(), title:title, subject:subject, type:rtype, uploader:Edu.user.name.split(" ")[0] + " S.", downloads:0, rating:5.0, date:Edu.todayKey() });
+      Edu.save();
+      notify("Resource shared", title + " is now available to your classmates", "resources");
+      toast("Resource shared");
+      setView("resources");
+      return;
+    }
+    if(type === "devpost"){
+      const project = form.querySelector('[name="project"]').value.trim();
+      const looking = form.querySelector('[name="looking"]').value.trim();
+      const skills = form.querySelector('[name="skills"]').value.split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+      const contact = form.querySelector('[name="contact"]').value.trim();
+      if(!project || !looking || !contact){ toast("Please fill in all fields"); return; }
+      Edu.developers.unshift({ id:"dv"+Date.now(), name:Edu.user.name, year:"3rd Year CSE", skills:skills.length ? skills : ["JavaScript"], looking:looking, project:project, contact:contact, joined:false });
+      Edu.save();
+      toast("Team opening posted");
+      setView("network");
+      return;
+    }
+    if(type === "book"){
+      const title = form.querySelector('[name="title"]').value.trim();
+      const author = form.querySelector('[name="author"]').value.trim();
+      const price = parseInt(form.querySelector('[name="price"]').value, 10) || 0;
+      const condition = form.querySelector('[name="condition"]').value;
+      const contact = form.querySelector('[name="contact"]').value.trim();
+      if(!title || !author || !price || !contact){ toast("Please fill in all fields"); return; }
+      Edu.books.unshift({ id:"bk"+Date.now(), title:title, author:author, price:price, condition:condition, seller:Edu.user.name, contact:contact, status:"available" });
+      Edu.save();
+      toast("Book listed for sale");
+      setView("market");
+      return;
+    }
+    if(type === "grievance"){
+      const text = form.querySelector('[name="text"]').value.trim();
+      const chosen = form.querySelector('[name="category"]').value;
+      if(!text){ toast("Please describe the issue"); return; }
+      const analysis = analyseGrievance(text, chosen);
+      Edu.grievances.unshift({ id:"gr"+Date.now(), category:analysis.category, text:text, severity:analysis.severity, status:"open", date:Edu.todayKey() });
+      Edu.save();
+      toast("Submitted anonymously · analyser: " + analysis.category + " · urgency " + analysis.severity);
+      setView("grievance");
+      return;
+    }
+    if(type === "docrequest"){
+      const dtype = form.querySelector('[name="dtype"]').value;
+      const reason = form.querySelector('[name="reason"]').value.trim();
+      if(!reason){ toast("Please enter a reason"); return; }
+      Edu.documents.unshift({ id:"dc"+Date.now(), name:dtype + " - " + reason, type:dtype, status:"requested", issued:Edu.todayKey(), size:"—" });
+      Edu.save();
+      notify("Document requested", dtype + " · " + reason, "documents");
+      toast("Request submitted to the office");
+      setView("documents");
+      return;
+    }
     if(type === "activity"){
       const name = form.querySelector('[name="name"]').value.trim();
       const points = parseInt(form.querySelector('[name="points"]').value, 10) || 0;
@@ -1349,11 +1934,11 @@
   });
 
   /* ---------------- init ---------------- */
-  const NAV_SECTIONS = [
-    { label: "Academics", items: NAV_ITEMS.slice(0, 7) },
-    { label: "Exams & Schedule", items: NAV_ITEMS.slice(7, 10) },
-    { label: "Student Services", items: NAV_ITEMS.slice(10) }
-  ];
+  const NAV_GROUPS = [];
+  NAV_ITEMS.forEach(function(n){ if(NAV_GROUPS.indexOf(n.group) === -1) NAV_GROUPS.push(n.group); });
+  const NAV_SECTIONS = NAV_GROUPS.map(function(g){
+    return { label: g, items: NAV_ITEMS.filter(function(n){ return n.group === g; }) };
+  });
   document.getElementById("sideNav").innerHTML = NAV_SECTIONS.map(function(sec){
     return `<div class="nav-section">${sec.label}</div>` + sec.items.map(function(n){
       return `<button class="nav-item" data-act="nav" data-to="${n.path}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.icon}"/></svg><span class="nav-label">${n.label}</span></button>`;
