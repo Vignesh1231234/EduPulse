@@ -158,3 +158,62 @@ The Functions Consumption free grant covers 1 million executions and 400,000 GB-
 - Phase 1 data is fictional and read-only, so `authLevel: "anonymous"` is acceptable.
 - Never put storage keys or connection strings in `js/` â€” the browser can read them. Only the API holds them.
 - Before adding writes, lock `EDUPULSE_ALLOWED_ORIGIN` down and add authentication/authorization (Phase 3).
+
+---
+
+## Security & verified workflows (protected API)
+
+The public read endpoints (/me, /summary, /attendance, ...) stay open for the demo site.
+Everything below requires a signed-in account.
+
+### Demo accounts (synthetic, separate from academic records)
+
+| USN | Role | Scope | Password |
+|---|---|---|---|
+| 1NH23CS294 | student | own records | Demo@1234 |
+| FAC001 | faculty | Mathematics | Demo@1234 |
+| FAC002 | faculty | Computer Science | Demo@1234 |
+| STAFF01 | staff | office-wide | Demo@1234 |
+
+Passwords are hashed with scrypt at boot; the USN is only an identifier. Real deployments should
+replace the login handler with the institution's identity provider (OIDC/SAML) - token format and
+role checks stay unchanged.
+
+### Endpoints
+
+| Method | Route | Who | What |
+|---|---|---|---|
+| POST | /api/auth/login | anyone | { usn, password } -> { token, user } |
+| GET | /api/auth/me | signed in | current account |
+| GET | /api/eligibility | student/faculty/staff | attendance, SGPA/CGPA, eligibility checks |
+| GET | /api/corrections | student: own · faculty: their subjects · staff: all | correction requests |
+| POST | /api/corrections | student | request a correction (needs Idempotency-Key) |
+| POST | /api/corrections/{id}/decision | faculty of the subject | approve/reject (needs Idempotency-Key) |
+| POST | /api/admin/attendance | faculty of the subject | mark P/L/A/ML |
+| GET | /api/admin/attendance/status | student own / faculty / staff | read one status |
+| GET | /api/audit | student: own history · staff: all | who changed what and when |
+
+Send the token as Authorization: Bearer <token>.
+
+### Guarantees
+
+- **Authorization is server-side** in every handler (equireAuth(request, roles) plus subject/ownership checks).
+- **Idempotent writes**: replaying a request with the same Idempotency-Key returns the first response and never creates a second record (double clicks, retries).
+- **Audited changes**: attendance corrections record actor, action, before/after and time; students can read their own history.
+- **Centralized calculations** in src/lib/academics.js (attendance rate, 10-point grades, SGPA/CGPA, eligibility rules).
+
+### Operations
+
+- Errors are logged through the Functions runtime into Application Insights; audit details never include grades or medical notes.
+- Backup and restore (verified by reading everything back):
+
+`powershell
+node scripts/backup-tables.js  backup.json
+node scripts/restore-tables.js backup.json
+`
+
+### Tests
+
+
+pm test covers login/roles, cross-account isolation, idempotent double submits, the
+correction-approval workflow (attendance updated once + audit trail), and eligibility calculations.
