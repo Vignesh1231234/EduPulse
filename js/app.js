@@ -512,6 +512,7 @@
       return;
     }
     if(act === "nav"){
+      closeSidebar();
       location.hash = "#" + to;
       return;
     }
@@ -576,10 +577,12 @@
     const open = sb.classList.toggle("open");
     ov.classList.toggle("show", open);
   });
-  document.getElementById("sidebarOverlay").addEventListener("click", function(){
+  function closeSidebar(){
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebarOverlay").classList.remove("show");
-  });
+  }
+
+  document.getElementById("sidebarOverlay").addEventListener("click", closeSidebar);
   document.getElementById("bellBtn").addEventListener("click", function(){ toast("You're all caught up!"); });
 
   window.addEventListener("hashchange", route);
