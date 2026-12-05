@@ -2059,6 +2059,9 @@
       return;
     }
     if(act === "close-modal"){
+      // Ignore clicks that happened inside the modal content: without this the
+      // capture-phase handler closes the modal before a form submit button fires.
+      if(actEl.classList.contains("modal-overlay") && e.target !== actEl) return;
       closeModal();
       return;
     }
