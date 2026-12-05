@@ -94,7 +94,7 @@ function subjectStats(sub){
     t++;
     if(st==="P") p++; else if(st==="L") l++; else a++;
   }
-  const rate = t>0 ? Math.round((100*p)/(p+a)) : 0;
+  const rate = (t>0 && p+a>0) ? Math.round((100*p)/(p+a)) : 0;
   return { present:p, late:l, absent:a, total:t, rate: rate };
 }
 Edu.getSubjectStats = subjectStats;
@@ -103,7 +103,7 @@ Edu.subjectStats = subjectStats;
 Edu.overallAttendance = function(){
   let p=0,l=0,a=0,t=0;
   Edu.SUBJECTS.forEach(sub=>{ const s = subjectStats(sub); p+=s.present; l+=s.late; a+=s.absent; t+=s.total; });
-  const rate = t>0 ? Math.round((100*p)/(p+a)) : 0;
+  const rate = (t>0 && p+a>0) ? Math.round((100*p)/(p+a)) : 0;
   return { present:p, late:l, absent:a, total:t, rate: rate };
 };
 
@@ -148,7 +148,13 @@ Edu.gradeOf = function(pct){
   return { letter:"F", points:0.0, label:"Fail" };
 };
 
-Edu.subjectPercent = function(sub){ const m = Edu.marks[sub]; if(!m) return 0; return m.max>0 ? Math.round((100*m.score)/m.max) : 0; };
+Edu.subjectPercent = function(sub){
+  const m = Edu.marks[sub];
+  if(!m) return 0;
+  const ts = (m.exams||[]).reduce(function(s,e){ return s+e.score; },0);
+  const tm = (m.exams||[]).reduce(function(s,e){ return s+e.max; },0);
+  return tm>0 ? Math.min(100, Math.round((100*ts)/tm)) : 0;
+};
 
 Edu.overallMarks = function(){
   let sum=0, count=0, best=null, worst=null;
@@ -178,14 +184,14 @@ Edu.effectiveStatus = function(a){ return (a.status==="pending" && a.due < Edu.t
 /* ---------------- projects ---------------- */
 Edu.projects = [
   {
-    id:"p1", name:"AI Study Assistant", status:"active", progress:65,
+    id:"p1", name:"AI Study Assistant", status:"active", progress:50,
     desc:"An intelligent assistant that generates practice questions, quizzes and summaries from lecture notes using RAG.",
     tech:["React","Python","ML"], deadline: Edu.keyFromNow(30),
     members:["AS","RV","MK"],
     tasks:[{id:"t1",title:"Ingest lecture PDFs",done:true},{id:"t2",title:"Vector DB setup",done:true},{id:"t3",title:"Quiz generator model",done:false},{id:"t4",title:"Web UI",done:false}]
   },
   {
-    id:"p2", name:"Robotics Club Bot", status:"planning", progress:20,
+    id:"p2", name:"Robotics Club Bot", status:"planning", progress:50,
     desc:"Autonomous delivery bot for the campus lab with obstacle avoidance and line following modules.",
     tech:["ROS","C++","Arduino"], deadline: Edu.keyFromNow(45),
     members:["AS","JK","PW"],
@@ -209,7 +215,9 @@ Edu.save = function(){
       att: Edu.att, marks: Edu.marks, assignments: Edu.assignments, projects: Edu.projects,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter
     }));
-  }catch(e){}
+  }catch(e){
+    console.warn("[EduPulse] localStorage save failed:", e.message);
+  }
 };
 
 Edu.load = function(){
@@ -225,7 +233,9 @@ Edu.load = function(){
       if(s.assignFilter) Edu.state.assignFilter = s.assignFilter;
       if(s.monthKey){ const p = s.monthKey.split("-").map(Number); Edu.state.month = new Date(p[0], p[1]-1, 1); }
     }
-  }catch(e){}
+  }catch(e){
+    console.warn("[EduPulse] localStorage load failed:", e.message);
+  }
 };
 Edu.load();
 Edu.save();

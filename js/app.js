@@ -33,7 +33,7 @@
     let html = "";
     if(type === "assignment"){
       html = `<div class="modal-title">New Assignment</div><div class="modal-sub">Add a task to your tracker</div>
-        <form id="form-assignment" class="form-grid">
+        <form id="form-assignment" class="form-grid" data-type="assignment">
           <div class="field"><label>Title</label><input name="title" required placeholder="e.g. Physics Lab Report"/></div>
           <div class="field"><label>Subject</label><select name="subject">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}">${esc(s)}</option>`; }).join("")}</select></div>
           <div class="field"><label>Due Date</label><input name="due" type="date" required/></div>
@@ -42,7 +42,7 @@
         </form>`;
     } else if(type === "marks"){
       html = `<div class="modal-title">Add / Update Marks</div><div class="modal-sub">Record a new exam score</div>
-        <form id="form-marks" class="form-grid">
+        <form id="form-marks" class="form-grid" data-type="marks">
           <div class="field"><label>Subject</label><select name="subject">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}">${esc(s)}</option>`; }).join("")}</select></div>
           <div class="field"><label>Exam Name</label><input name="name" required placeholder="e.g. Midterm"/></div>
           <div class="row" style="align-items:flex-end">
@@ -117,7 +117,7 @@
       { icon:"rocket", tint:"si-blue", label:"Active Projects", value: actProjs.length ? avgProg+"%" : "—", sub: actProjs.length ? "Average progress" : "No active projects", delay:"0.24s" }
     ];
 
-    const upcoming = Edu.assignments.slice().sort(function(a,b){ return a.due.localeCompare(b.due); }).slice(0,5);
+    const upcoming = Edu.assignments.filter(function(a){ return a.status === "pending"; }).sort(function(a,b){ return a.due.localeCompare(b.due); }).slice(0,5);
     const subjPerf = Edu.SUBJECTS.slice().sort(function(a,b){ return Edu.subjectPercent(b)-Edu.subjectPercent(a); }).slice(0,5);
 
     const html = `
@@ -226,7 +226,8 @@
       <div class="stack">
         <div class="subject-chips">
           ${Edu.SUBJECTS.map(function(s){
-            const p = Edu.subjectPercent(s);
+            const st = Edu.subjectStats(s);
+            const p = st.rate;
             const col = p>=75 ? "#10b981" : (p>=55 ? "#f59e0b" : "#f43f5e");
             return `<button class="chip ${s===sub ? "active" : ""}" data-act="select-subject" data-sub="${esc(s)}"><span class="chip-dot" style="background:${col}"></span>${esc(s)}<span class="chip-pct">${p}%</span></button>`;
           }).join("")}
@@ -349,7 +350,7 @@
         <div class="assign-main"><div class="assign-title">${esc(a.title)}</div><div class="assign-meta"><span class="subject-tag">${esc(a.subject)}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(a.due))}</span><span>·</span><span>${a.points} pts</span></div></div>
         ${badge(st)}
         <div class="assign-actions">
-          ${st === "pending" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="submitted">Mark Submitted</button>` : ""}
+          ${a.status === "pending" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="submitted">Mark Submitted</button>` : ""}
           ${st === "submitted" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="pending">Reopen</button>` : ""}
           ${st === "graded" ? `<span class="grade-pill">${a.grade != null ? a.grade : "—"}/${a.points}</span>` : ""}
         </div>
@@ -454,7 +455,10 @@
 
     if(act === "nav-month"){
       const d = Edu.state.month;
-      Edu.state.month = new Date(d.getFullYear(), d.getMonth()+parseInt(dir), 1);
+      const now = new Date();
+      Edu.state.month = (dir === "0")
+        ? new Date(now.getFullYear(), now.getMonth(), 1)
+        : new Date(d.getFullYear(), d.getMonth()+parseInt(dir), 1);
       Edu.save();
       setView("attendance");
       return;

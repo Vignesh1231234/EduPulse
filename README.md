@@ -1,141 +1,261 @@
-# EduPulse
+<div align="center">
 
-<!-- readme-polish:start -->
-<p align="center">
-  <img src="assets/readme-polish-banner.svg" alt="Animated EduPulse project banner" width="100%">
-</p>
-<p align="center">
-  <a href="https://github.com/Vignesh1231234/EduPulse"><img alt="GitHub repo" src="https://img.shields.io/badge/GitHub-Vignesh1231234%2FEduPulse-181717?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse"><img alt="Default branch" src="https://img.shields.io/badge/branch-main-2ea44f?style=for-the-badge&logo=git&logoColor=white"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse"><img alt="Top language" src="https://img.shields.io/github/languages/top/Vignesh1231234/EduPulse?style=for-the-badge"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse/forks"><img alt="Forks" src="https://img.shields.io/github/forks/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse/issues"><img alt="Issues" src="https://img.shields.io/github/issues/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Vignesh1231234/EduPulse?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/Vignesh1231234/EduPulse/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Vignesh1231234/EduPulse?style=for-the-badge"></a>
-</p>
+# 🎓 EduPulse
 
-## 🎬 Project showcase
+### **Your entire academic life. One beautiful dashboard. Zero setup.**
 
-_No project photos/videos found in this repo yet. Add real screenshots or a short recording here when available._
+[![Made with ❤️](https://img.shields.io/badge/Made%20with-%E2%9D%A4%EF%B8%8F-red?style=for-the-badge)](https://github.com/)
+[![HTML](https://img.shields.io/badge/HTML-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
+[![CSS](https://img.shields.io/badge/CSS-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
+[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-brightgreen?style=for-the-badge)](https://github.com/)
+[![License MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-<!-- readme-polish:end -->
+<br>
 
-**A student dashboard for attendance, marks, assignments, and projects.**
+<img src="assets/edupulse-demo.gif" alt="EduPulse live demo" width="720">
 
-[Quick start](#quick-start) · [Screenshots](#screenshots) · [Project structure](#project-structure) · [MIT License](LICENSE)
+<br>
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/01-dashboard.png">
-  <img src="assets/edupulse-demo.gif" width="850" alt="EduPulse walkthrough showing the dashboard, attendance calendar, marks, assignments, and projects.">
-</picture>
+**⭐ Star this repo if EduPulse made your academic life easier — it helps others discover it! ⭐**
 
-The walkthrough uses the app’s built-in sample records.
+</div>
 
-## What you can do
+---
 
-| View | What it does |
-| --- | --- |
-| **Dashboard** | See attendance trends, upcoming deadlines, and subject performance. |
-| **Attendance** | Mark days present, late, or absent and filter the calendar by subject. |
-| **Marks** | Record scores and compare performance across subjects. |
-| **Assignments** | Add deadlines, filter by status, and mark work submitted. |
-| **Projects** | Track checklist completion and project progress. |
+## 🤔 The Problem
 
-## Quick start
+Managing student life is **chaos**. Attendance in one app, marks in a spreadsheet, assignments in a notes file, projects in a group chat. Everything is scattered, nothing talks to each other, and you never get a clear picture of where you actually stand.
 
-Clone the repository, then open `index.html` in your browser.
+## 💡 The Solution
 
-```powershell
-git clone https://github.com/Vignesh1231234/EduPulse.git
-cd EduPulse
-Start-Process .\index.html
-```
+**EduPulse** brings everything into one gorgeous, lightning-fast dashboard. Track attendance, monitor marks, crush assignments, and manage projects — all in a single, beautifully designed interface that feels like a premium SaaS product.
 
-For a consistent browser storage origin, serve the folder locally with `python -m http.server 8000 --bind 127.0.0.1` and open [localhost:8000](http://localhost:8000/). EduPulse stores edits in browser local storage. Clearing that storage removes saved edits. The app uses plain HTML, CSS, and JavaScript, with Google Fonts for typography.
+> 🎯 **No backend. No database. No build step. No dependencies.** Just open `index.html` and you're in. Your data stays in your browser via `localStorage`.
 
-## Screenshots
+---
 
-![EduPulse dashboard with attendance trends and upcoming deadlines](screenshots/01-dashboard.png)
-
-| Attendance | Marks |
-| --- | --- |
-| [![Attendance calendar](screenshots/02-attendance.png)](screenshots/02-attendance.png) | [![Marks and performance](screenshots/03-marks.png)](screenshots/03-marks.png) |
-
-| Assignments | Projects |
-| --- | --- |
-| [![Assignment tracker](screenshots/04-assignments.png)](screenshots/04-assignments.png) | [![Project board](screenshots/05-projects.png)](screenshots/05-projects.png) |
-
-## Project structure
-
-| File | Purpose |
-| --- | --- |
-| `index.html` | App shell and navigation containers |
-| `css/styles.css` | Layout, theme, and responsive styles |
-| `js/app.js` | Views, routing, and interactions |
-| `js/data.js` | Sample records, calculations, and browser persistence |
-| `js/charts.js` | SVG charts |
-
-Released under the [MIT License](LICENSE).
-
-<!-- readme-detail:start -->
-## 🧩 Detailed project map
+## ✨ What Makes EduPulse Different
 
 <table>
-  <tr>
-    <td width="42%" align="center">
-      <img src="assets/readme-polish-banner.svg" alt="Animated EduPulse project banner" width="100%">
-    </td>
-    <td width="58%" valign="middle">
-      <h3>EduPulse</h3>
-      <p><b>GitHub repo:</b> <a href="https://github.com/Vignesh1231234/EduPulse">Vignesh1231234/EduPulse</a><br><b>Default branch:</b> <code>main</code></p>
-      <p>This section is generated from <b>real repository contents</b>; no fake screenshots, videos, tests, licenses, or commands are added.</p>
-    </td>
-  </tr>
+<tr>
+<td width="50%" valign="top">
+
+### 📊 Command Center Dashboard
+- **4 live stat cards** — Attendance, Average Marks/CGPA, Pending Assignments, Active Projects
+- **Custom SVG area chart** — 30-day attendance trend, built from scratch (no chart library)
+- **Attendance donut** — instant visual of your overall percentage
+- **Upcoming deadlines feed** — never miss an assignment again
+- **Top subjects** — see where you excel at a glance
+
+</td>
+<td width="50%" valign="top">
+
+### 📅 Interactive Attendance
+- **Clickable month calendar** — mark any day Present / Late / Absent
+- **Color-coded status dots** — green, amber, red
+- **Subject filter chips** — drill into any subject instantly
+- **Per-subject donut + breakdown** — full visibility
+- **Persistent data** — your marks survive refreshes
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🏅 Marks & Performance
+- Overall average, best & lowest subject
+- **Letter grades A+ → F** with GPA mapping
+- Per-subject cards with exam breakdown (Midterm, Final, Quiz…)
+- **Animated bar chart** — compare subjects visually
+- **+ Add Marks modal** — record new scores on the fly
+
+</td>
+<td width="50%" valign="top">
+
+### 📚 Assignment Tracker
+- **Smart filters** — All / Pending / Submitted / Graded / Overdue
+- **Overdue detection** — automatically flags late work
+- **Create assignments** via modal — subject, title, due date
+- Mark submitted / reopen with one click
+- Clean, scannable table layout
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🚀 Project Board
+- Project cards with **live progress bars**
+- Status badges (Active, Planning, Completed)
+- Tech stack tags (React, Python, ML…)
+- **Team avatars** — see who's on the team
+- **Interactive task checklists** — toggle tasks, progress updates instantly
+
+</td>
+<td width="50%" valign="top">
+
+### 🎨 Premium Design
+- **Dark glassmorphism** theme with indigo → violet → cyan gradients
+- **Sora + Inter** typography from Google Fonts
+- Smooth fade-up animations, hover lifts, custom scrollbars
+- **Fully responsive** — off-canvas sidebar on mobile
+- Toast notifications, modals, and micro-interactions everywhere
+
+</td>
+</tr>
 </table>
 
-### 🔎 What to inspect first
+---
 
-**README files found**
-- `README.md`
+## 📸 Screenshots
 
-**Source / docs / asset directories found**
-- `assets`
-- `screenshots`
+<div align="center">
 
-**Build / project manifests found**
-- _None found in this repo._
+| | |
+|:---:|:---:|
+| **Dashboard** | **Attendance** |
+| <img src="screenshots/01-dashboard.png" alt="Dashboard" width="420"> | <img src="screenshots/02-attendance.png" alt="Attendance" width="420"> |
+| **Marks** | **Assignments** |
+| <img src="screenshots/03-marks.png" alt="Marks" width="420"> | <img src="screenshots/04-assignments.png" alt="Assignments" width="420"> |
+| **Projects** | |
+| <img src="screenshots/05-projects.png" alt="Projects" width="420"> | |
 
-**License files found**
-- `LICENSE`
+</div>
 
-### 🎬 Photos, videos, and animation
+---
 
-**Generated animation**
-- `assets/readme-polish-banner.svg` — GitHub-safe animated SVG banner, with `prefers-reduced-motion` support.
+## 🚀 Quick Start (30 seconds)
 
-**Real project photos / videos already in the repo** (6 found)
-- `assets/edupulse-demo.gif`
-- `screenshots/01-dashboard.png`
-- `screenshots/02-attendance.png`
-- `screenshots/03-marks.png`
-- `screenshots/04-assignments.png`
-- `screenshots/05-projects.png`
+### Option 1 — Just open it (easiest)
 
-**Rule:** real attached photos/videos are referenced only when present; repos without source media keep a “add real screenshot/recording” note instead of fabricated media.
+```bash
+git clone https://github.com/YOUR_USERNAME/EduPulse.git
+cd EduPulse
+start index.html          # Windows
+# open index.html         # macOS
+# xdg-open index.html     # Linux
+```
 
-### 🚀 Review flow
+### Option 2 — Local server (recommended)
 
-1. Start with this repo's original **README.md** and `docs/`.
-2. Inspect the actual source/manifests listed above.
-3. Use the repo's own documented install / build / test commands; nothing here invents commands.
-4. Check `git diff`, run tests, and review media paths before publishing.
+```bash
+git clone https://github.com/YOUR_USERNAME/EduPulse.git
+cd EduPulse
+python -m http.server 8000
+```
 
-### ✅ Review checklist
+Then visit **http://localhost:8000** in your browser.
 
-- [ ] README stays accurate after adding badges/media/animation
-- [ ] No fake screenshots, recordings, CI status, license, or install commands
-- [ ] Real photos/videos are committed in-repo and linked with working relative paths
-- [ ] Animated SVG is valid XML and respects `prefers-reduced-motion`
-- [ ] `git diff --check` is clean
-<!-- readme-detail:end -->
+> 💡 **No `npm install`. No `pip install`. No configuration files.** The entire app is 4 source files (~200 KB). It runs on any modern browser — Chrome, Firefox, Safari, Edge.
+
+---
+
+## 🎮 Try These Interactions
+
+1. **Mark attendance** → Go to Attendance → click any calendar date → select **P / L / A** → watch the toast and donut update
+2. **Add marks** → Go to Marks → click **+ Add Marks** → fill the modal → see your average change
+3. **Toggle a task** → Go to Projects → click any task checkbox → progress bar updates live
+4. **Filter assignments** → Go to Assignments → click status chips → see instant filtering
+5. **Create assignment** → Go to Assignments → click **+ New Assignment** → it appears in the list
+
+Everything persists in `localStorage` — refresh the page and your changes are still there.
+
+---
+
+## 🌐 Live Demo
+
+**https://edupulsevignesh.z29.web.core.windows.net/** — hosted on Azure Storage static website (Central India).
+
+---
+
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|:---:|:---|
+| **Structure** | HTML5 (semantic, accessible) |
+| **Styling** | CSS3 (custom properties, grid, flexbox, animations) |
+| **Logic** | Vanilla JavaScript (ES6+, no frameworks) |
+| **Charts** | Custom SVG rendering (hand-built, zero dependencies) |
+| **Fonts** | Sora + Inter (Google Fonts) |
+| **Storage** | Browser `localStorage` API |
+| **Build** | None — pure static files |
+
+### Optional backend (Phase 2)
+
+A read-only Azure Functions (Node.js) API is scaffolded under [`api/`](./api) with Table Storage persistence, tests, and a GitHub Actions deploy workflow. It serves the same dashboard data via `GET /api/summary`, `/api/attendance`, `/api/marks`, `/api/assignments`, `/api/projects` and `/api/me`, so the static frontend can be upgraded to a real backend without rewriting the UI.
+
+---
+
+## 📁 Project Structure
+
+```
+EduPulse/
+├── index.html              # App shell & layout
+├── css/
+│   └── styles.css          # Complete design system
+├── js/
+│   ├── data.js             # Seed data, localStorage, helper functions
+│   ├── charts.js           # Custom SVG chart renderers
+│   └── app.js              # Views, routing, events, modals, toasts
+├── screenshots/            # Valid screenshots of all 5 views
+│   ├── 01-dashboard.png
+│   ├── 02-attendance.png
+│   ├── 03-marks.png
+│   ├── 04-assignments.png
+│   └── 05-projects.png
+├── assets/
+│   ├── edupulse-demo.gif   # Animated README preview
+│   └── make_animation.py   # Script to regenerate the GIF
+└── README.md
+```
+
+---
+
+## 🗺 Roadmap
+
+- [x] Dashboard with live stat cards & custom SVG charts
+- [x] Interactive attendance calendar with persistence
+- [x] Marks tracker with grades & GPA
+- [x] Assignment tracker with filters & overdue detection
+- [x] Project board with task checklists
+- [x] Responsive design & glassmorphism theme
+- [x] Animated demo & screenshots
+- [ ] Weekly timetable / class schedule view
+- [ ] Notes & study material organizer
+- [ ] Goal setting & study streak tracker
+- [ ] Export data to JSON / CSV
+- [ ] Optional cloud sync
+- [ ] Light theme toggle
+
+---
+
+## 🤝 Contributing
+
+Contributions are **welcome and appreciated**! Whether it's fixing a bug, adding a feature, improving the design, or just updating docs — every bit helps.
+
+1. 🍴 Fork the repository
+2. 🌿 Create your branch: `git checkout -b feature/amazing-feature`
+3. ✏️ Make your changes
+4. 💾 Commit: `git commit -m "Add amazing feature"`
+5. 🚀 Push: `git push origin feature/amazing-feature`
+6. 📬 Open a Pull Request
+
+---
+
+## 💬 Show Your Support
+
+If EduPulse helped you:
+
+- ⭐ **Star** this repository
+- 🐛 **Report** bugs via Issues
+- 💡 **Suggest** features via Discussions
+- 📢 **Share** it with your classmates and study groups
+
+<div align="center">
+
+### Built with ❤️ for students, by students.
+
+**Your academic journey deserves a better dashboard.**
+
+</div>
