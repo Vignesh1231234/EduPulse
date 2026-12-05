@@ -21,7 +21,8 @@ Edu.TEACHERS = {
 
 Edu.user = {
   name: "Vignesh V",
-  usn: "1NH23CS294",
+  usn: "1NH23CS294", // login identifier only; not shown as the profile ID
+  studentId: "STU-DEMO-01", // display identifier shown in profile (not the USN)
   roll: "CS-2024-087",
   cls: "Batch of 2026",
   branch: "Computer Science",
@@ -229,7 +230,13 @@ Edu.assignments = [
   { id:"a6", title:"History — Module 7 Quiz", subject:"History", due: Edu.keyFromNow(-9), status:"submitted", points:10, review:"rejected", feedback:"Answer sheet was missing. Please attach it and resubmit." }
 ];
 
-Edu.effectiveStatus = function(a){ return (a.status==="pending" && a.due < Edu.todayKey()) ? "overdue" : a.status; };
+Edu.effectiveStatus = function(a){ if(a.status==="needs_revision") return "needs_revision"; return (a.status==="pending" && a.due < Edu.todayKey()) ? "overdue" : a.status; };
+Edu.fmtDateTime = function(iso){
+  if(!iso) return "unknown time";
+  const d = new Date(iso);
+  if(isNaN(d.getTime())) return Edu.fmtDate(Edu.dateFromKey(iso));
+  return d.toLocaleString("en-IN", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+};
 
 /* ---------------- projects ---------------- */
 Edu.projects = [

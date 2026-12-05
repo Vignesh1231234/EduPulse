@@ -8,6 +8,8 @@ import assignments from "../src/functions/assignments.js";
 import projects from "../src/functions/projects.js";
 import grievances from "../src/functions/grievances.js";
 import submissions from "../src/functions/submissions.js";
+import { signToken } from "../src/lib/auth.js";
+import { findAccount } from "../src/lib/accounts.js";
 
 const context = { log() {}, warn() {}, error() {} };
 
@@ -141,15 +143,55 @@ describe("POST /api/grievances", () => {
 });
 
 describe("POST /api/submissions", () => {
-  it("stores a PDF submission", async () => {
-    const res = await callRaw(submissions, postRequest({ assignmentId: "a1", title: "Linear Algebra", subject: "Mathematics", usn: "1NH23CS294", fileName: "solutions.pdf", teacher: "Dr. Priya Nair" }));
+  const PDF_B64 = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF").toString("base64");
+  const studentToken = () => signToken({ sub: "1NH23CS294", role: findAccount("1NH23CS294").role });
+
+  function subReq(body, key = "submit-key-" + Math.random().toString(36).slice(2, 12), token = studentToken()) {
+    return { method: "POST", query: new URLSearchParams(), headers: { authorization: "Bearer " + token, "idempotency-key": key }, json: async () => body };
+  }
+
+  it("requires authentication", async () => {
+    const res = await callRaw(submissions, { method: "POST", query: new URLSearchParams(), headers: {}, json: async () => ({}) });
+    expect(res.status).toBe(401);
+  });
+
+  it("stores a PDF submission with a timestamped receipt", async () => {
+    const res = await callRaw(submissions, subReq({ assignmentId: "a1", title: "Linear Algebra", subject: "Mathematics", fileName: "solutions.pdf", fileBase64: PDF_B64, teacher: "Dr. Priya Nair" }));
     expect(res.status).toBe(201);
     expect(res.body.submission.status).toBe("submitted");
     expect(res.body.submission.fileName).toBe("solutions.pdf");
+    expect(res.body.submission.submittedAt).toBeTruthy();
+    expect(res.body.submission.usn).toBe("1NH23CS294");
+    expect(res.body.receipt.receiptId).toBeTruthy();
+    expect(res.body.receipt.fileUrl).toBe("/api/files/" + res.body.submission.fileId);
+    // no public blob URL leaks
+    expect(JSON.stringify(res.body)).not.toMatch(/blob\.core\.windows\.net/);
+  });
+
+  it("is idempotent: retrying with the same key does not duplicate", async () => {
+    const key = "retry-key-" + Date.now();
+    const body = { assignmentId: "a1", title: "Retry", subject: "Mathematics", fileName: "r.pdf", fileBase64: PDF_B64 };
+    const first = await callRaw(submissions, subReq(body, key));
+    const second = await callRaw(submissions, subReq(body, key));
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body.submission.id).toBe(first.body.submission.id);
   });
 
   it("rejects non-PDF files", async () => {
-    const res = await callRaw(submissions, postRequest({ title: "x", fileName: "notes.docx" }));
+    const res = await callRaw(submissions, subReq({ title: "x", fileName: "notes.docx", fileBase64: PDF_B64 }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("invalid_file");
+  });
+
+  it("rejects a PDF name without real PDF content", async () => {
+    const res = await callRaw(submissions, subReq({ title: "x", fileName: "notes.pdf", fileBase64: Buffer.from("not a pdf").toString("base64") }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("invalid_file");
+  });
+
+  it("rejects a missing PDF", async () => {
+    const res = await callRaw(submissions, subReq({ title: "x", fileName: "notes.pdf" }));
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("invalid_file");
   });

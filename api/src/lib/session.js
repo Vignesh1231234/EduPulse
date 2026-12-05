@@ -14,8 +14,13 @@ function authenticate(request) {
   const payload = verifyToken(bearerToken(request));
   if (!payload) return null;
   const account = findAccount(payload.sub);
-  if (!account) return null;
-  return account;
+  if (account) return account;
+  // Institution-managed SSO: token issued after IdP verification; no synthetic
+  // account exists. Identity comes from the signed claims; roles are explicit.
+  if (payload.sso) {
+    return { usn: payload.sub, name: payload.name || null, role: payload.role || "student", subjects: [], sso: true, demo: false };
+  }
+  return null;
 }
 
 function requireAuth(request, roles) {

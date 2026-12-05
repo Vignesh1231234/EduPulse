@@ -338,6 +338,8 @@
 
   /* ---------------- login ---------------- */
   function isLoggedIn(){ return !!(Edu.session && Edu.session.usn); }
+  const DEMO_API_PASSWORD = "Demo@1234"; // published demo password for protected-API synthetic accounts
+  const TEACHER_DEMO_USN = "FAC001";
   function isTeacher(){ return !!(Edu.session && Edu.session.role === "teacher"); }
 
   function parseDob(raw){
@@ -404,6 +406,7 @@
       Edu.save();
       el.remove();
       toast("Demo session started · sample data loaded");
+      if(window.EduAPI && EduAPI.isConfigured) EduAPI.login(usn, DEMO_API_PASSWORD);
       route();
     });
     form.addEventListener("submit", function(e){
@@ -425,6 +428,11 @@
       Edu.save();
       el.remove();
       toast("Welcome, " + usn + " · sign-in #" + count);
+      // Best-effort: also obtain a protected-API token (separate demo accounts).
+      if(window.EduAPI && EduAPI.isConfigured){
+        if(role === "teacher") EduAPI.login(TEACHER_DEMO_USN, DEMO_API_PASSWORD);
+        else EduAPI.login(usn, DEMO_API_PASSWORD);
+      }
       route();
     });
     usnInput.focus();
@@ -433,6 +441,7 @@
   function logout(){
     Edu.session = null;
     Edu.save();
+    if(window.EduAPI && EduAPI.logout) EduAPI.logout();
     closeModal();
     document.getElementById("view").innerHTML = "";
     location.hash = "#/";
@@ -500,13 +509,14 @@
         <div><div class="modal-title">${esc(u.name)}</div><div class="modal-sub">${esc(u.branch)} · ${esc(u.semester)}</div></div>
       </div>
       <div class="profile-block" style="margin-bottom:14px">
-        ${row("USN", usn)}
+        ${row("Student ID", u.studentId || "STU-DEMO-01")}
         ${row("Name", u.name)}
         ${row("Date of Birth", u.dob ? Edu.fmtDate(Edu.dateFromKey(u.dob)) : "—")}
         ${row("Email", u.email)}
         ${row("Phone", u.phone)}
         ${row("Sign-ins on this device", loginRec ? loginRec.count : 1)}
       </div>
+      <div class="muted-note">Your USN is used only to sign in; it isn’t shown here. Student ID, name and login identifier are set by the college office.</div>
       <div class="profile-block">
         <div class="profile-section-title">Manage account</div>
         <form id="form-profile" data-type="profile" class="form-grid" style="margin-top:12px">
@@ -514,9 +524,9 @@
             <div class="field"><label>Email</label><input name="email" type="email" value="${esc(u.email)}" required/></div>
             <div class="field"><label>Phone</label><input name="phone" value="${esc(u.phone)}" required/></div>
             <div class="field"><label>Name (locked)</label><input value="${esc(u.name)}" disabled/></div>
-            <div class="field"><label>USN (locked)</label><input value="${esc(usn)}" disabled/></div>
+            <div class="field"><label>Student ID (locked)</label><input value="${esc(u.studentId || "STU-DEMO-01")}" disabled/></div>
           </div>
-          <div class="muted-note">Name and USN can only be changed by the college office.</div>
+          <div class="muted-note">Name, Student ID and login identifier can only be changed by the college office. Only email and phone are editable.</div>
           <div class="modal-foot">
             <button class="btn btn-ghost" type="button" data-act="logout">Log out</button>
             <button class="btn btn-primary" type="submit">Save changes</button>
@@ -593,26 +603,124 @@
   function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
 
   /* ---------------- assignment PDF upload ---------------- */
-  function handlePdfSelected(e){
+  function readFileAsBase64(file){
+    return new Promise(function(resolve, reject){
+      const reader = new FileReader();
+      reader.onload = function(){ const r = String(reader.result || ""); resolve(r.split(",")[1] || ""); };
+      reader.onerror = function(){ reject(new Error("Could not read the file")); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setUploadProgress(id, pct){
+    const box = document.getElementById("prog-" + id);
+    if(!box) return;
+    box.hidden = false;
+    const bar = box.querySelector(".upload-bar i");
+    const label = box.querySelector(".upload-pct");
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    if(label) label.textContent = Math.round(pct) + "%";
+  }
+
+  /* Combined single-flow submission: pick PDF -> upload -> marked submitted.
+   * Idempotent: one key per attempt; retry reuses it so no duplicates. */
+  async function handlePdfSelected(e){
     const file = e.target.files && e.target.files[0];
     const id = Edu.state.uploadAssignmentId;
     if(!file || !id) return;
-    if(!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){ toast("Please choose a PDF file"); return; }
+    if(!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){ toast("Only PDF files are accepted (name must end in .pdf)"); return; }
+    if(file.size > 5 * 1024 * 1024){ toast("PDF must be 5 MB or smaller"); return; }
+    if(file.size === 0){ toast("That PDF is empty"); return; }
     const a = Edu.assignments.find(function(x){ return x.id === id; });
     if(!a) return;
-    a.submission = { file: file.name, date: Edu.todayKey() };
-    if(a.status === "pending") a.status = "submitted";
-    Edu.save();
     const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "your teacher";
+
+    setUploadProgress(id, 5);
+    let b64;
+    try { b64 = await readFileAsBase64(file); }
+    catch (err) { toast("Could not read the PDF"); setUploadProgress(id, 0); return; }
+    setUploadProgress(id, 40);
+
+    // stable idempotency key per submission attempt; persisted so a retry reuses it
+    a.submissionPendingKey = a.submissionPendingKey || ("sub-" + id + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+    const key = a.submissionPendingKey;
+    const submittedAt = new Date().toISOString();
+
+    let backendReceipt = null;
+    let backendFailed = false;
     if(window.EduAPI && EduAPI.isConfigured){
-      EduAPI.submitAssignment({ assignmentId:a.id, title:a.title, subject:a.subject, usn:(Edu.session && Edu.session.usn) || Edu.user.usn, fileName:file.name, teacher:teacher });
+      const result = await EduAPI.submitAssignment({
+        assignmentId: a.id, title: a.title, subject: a.subject,
+        usn: (Edu.session && Edu.session.usn) || Edu.user.usn,
+        fileName: file.name, contentType: file.type || "application/pdf",
+        fileBase64: b64, teacher: teacher
+      }, key);
+      if(result && result.receipt){ backendReceipt = result.receipt; }
+      else if(result && result.submission){ backendReceipt = { submissionId: result.submission.id, receiptId: result.submission.receiptId || result.submission.id, submittedAt: result.submission.submittedAt || submittedAt, fileName: file.name, fileId: result.submission.fileId, fileUrl: result.submission.fileUrl, size: file.size, teacher: teacher }; }
+      else { backendFailed = true; }
     }
-    notify("Assignment PDF submitted", a.title + " · sent to " + teacher, "assignments");
-    toast("PDF submitted · " + teacher + " notified");
+
+    setUploadProgress(id, 90);
+
+    // timestamped receipt, persisted (survives refresh)
+    a.submission = {
+      file: file.name, date: Edu.todayKey(), submittedAt: (backendReceipt && backendReceipt.submittedAt) || submittedAt,
+      size: file.size, teacher: teacher,
+      receiptId: (backendReceipt && backendReceipt.receiptId) || ("LOCAL-" + id.toUpperCase() + "-" + Date.now()),
+      backendId: backendReceipt && (backendReceipt.submissionId || backendReceipt.id || backendReceipt.receiptId),
+      fileId: backendReceipt && backendReceipt.fileId, fileUrl: backendReceipt && backendReceipt.fileUrl,
+      backend: backendReceipt ? "saved" : "local-only", review: "awaiting_review"
+    };
+    a.status = "submitted";
+    a.review = a.review || "pending";
+    a.submissionPendingKey = null; // cleared on success
+    Edu.save();
+
+    setUploadProgress(id, 100);
+    notify("Assignment PDF submitted", a.title + " · sent to " + teacher + (backendFailed ? " (saved locally; backend unavailable)" : ""), "assignments");
+    toast("PDF submitted · receipt " + a.submission.receiptId + (backendFailed ? " · saved locally" : ""));
     setView("assignments");
   }
 
-  /* ---------------- stat card ---------------- */
+  /* Teacher: grade or request revision (role-gated in UI AND on the server). */
+  async function teacherReview(id, review, el){
+    const a = Edu.assignments.find(function(x){ return x.id === id; });
+    if(!a) return;
+    if(!isTeacher()){ toast("Teacher role required"); return; }
+    const card = el.closest ? el.closest(".teacher-review") : null;
+    const gradeEl = card ? card.querySelector(".review-grade") : null;
+    const fbEl = card ? card.querySelector(".review-feedback") : null;
+    const gradeRaw = gradeEl ? gradeEl.value.trim() : "";
+    const grade = gradeRaw === "" ? null : Number(gradeRaw);
+    const feedback = fbEl ? fbEl.value.trim() : "";
+
+    // backend first when we have a real submission + token
+    let saved = null;
+    if(a.submission && a.submission.backendId && window.EduAPI && EduAPI.isConfigured && EduAPI.isAuthed()){
+      const key = "grade-" + id + "-" + Date.now();
+      // find backend submission id if we kept it; else local-only
+      const r = await EduAPI.gradeSubmission(a.submission.backendId, { review: review, grade: grade, feedback: feedback }, key);
+      if(r && r.submission) saved = r.submission;
+    }
+
+    a.review = review;
+    a.feedback = feedback || (saved && saved.feedback) || a.feedback || "";
+    if(review === "approved"){ a.status = "graded"; if(grade != null && !isNaN(grade)) a.grade = grade; }
+    else if(review === "needs_revision"){ a.status = "needs_revision"; }
+    else { a.status = "submitted"; }
+    Edu.save();
+    toast(review === "approved" ? "Graded" : (review === "needs_revision" ? "Revision requested" : "Rejected"));
+    setView("assignments");
+  }
+
+  /* Authorized file open via protected API. */
+  async function openProtectedFile(url){
+    if(!url) return;
+    if(!(window.EduAPI && EduAPI.isConfigured && EduAPI.isAuthed())){ toast("Sign in to the protected API to open this file"); return; }
+    const r = await EduAPI.openFile(url);
+    if(!r.ok) toast("Could not open file");
+  }
+/* ---------------- stat card ---------------- */
   function statCard(s){
     const icons = {
       cal: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
@@ -629,8 +737,9 @@
 
   function badge(status){
     const map = {
-      pending: ["amber", "Pending"],
+      pending: ["amber", "Due"],
       submitted: ["green", "Submitted"],
+      needs_revision: ["red", "Needs revision"],
       graded: ["violet", "Graded"],
       overdue: ["red", "Overdue"]
     };
@@ -648,6 +757,47 @@
   }
 
   /* ---------------- dashboard ---------------- */
+  function needsAttentionSection(overdue, upcoming){
+    const next = upcoming && upcoming[0];
+    const items = [];
+
+    if(overdue.length){
+      items.push(`<a class="attention-item danger" href="#/assignments?filter=overdue" data-act="goto-filter" data-val="overdue">
+        <span class="attention-icon">⚠</span>
+        <span class="attention-main"><strong>${overdue.length} overdue ${overdue.length === 1 ? "assignment" : "assignments"}</strong><span class="muted small">${esc(overdue[0].title)} · ${esc(overdue[0].subject)} · was due ${Edu.fmtDate(Edu.dateFromKey(overdue[0].due))}</span></span>
+        <span class="attention-go">Open overdue →</span></a>`);
+    }
+
+    if(next){
+      items.push(`<a class="attention-item" href="#/assignments/${encodeURIComponent(next.id)}">
+        <span class="attention-icon">📅</span>
+        <span class="attention-main"><strong>Next deadline: ${esc(next.title)}</strong><span class="muted small">${esc(next.subject)} · due ${Edu.fmtDate(Edu.dateFromKey(next.due))} · ${next.points} pts</span></span>
+        <span class="attention-go">Open →</span></a>`);
+    }
+
+    let blockers = [];
+    try {
+      const rep = eligibilityReport();
+      blockers = (rep.exam || []).filter(function(x){ return !x.pass; });
+    } catch(e){ blockers = []; }
+    blockers.slice(0, 3).forEach(function(b){
+      const route = /fee/i.test(b.name) ? "/fees" : (/attendance/i.test(b.name) ? "/attendance" : "/marks");
+      items.push(`<a class="attention-item warn" href="#${route}">
+        <span class="attention-icon">🚧</span>
+        <span class="attention-main"><strong>Eligibility blocker: ${esc(b.name)}</strong><span class="muted small">${esc(b.detail)} · ${esc(b.fix || "")}</span></span>
+        <span class="attention-go">Fix →</span></a>`);
+    });
+
+    if(!items.length){
+      items.push(`<div class="attention-item ok"><span class="attention-icon">✓</span><span class="attention-main"><strong>You're all caught up</strong><span class="muted small">No overdue work, no imminent deadline, no eligibility blockers.</span></span></div>`);
+    }
+
+    return `<section class="card attention-card" aria-label="Needs attention">
+      <div class="card-head"><div><div class="card-title">Needs attention</div><div class="card-sub">Act on these before anything below</div></div></div>
+      <div class="attention-list">${items.join("")}</div>
+    </section>`;
+  }
+
   function renderDashboard(){
     const att = Edu.overallAttendance();
     const mk = Edu.overallMarks();
@@ -678,6 +828,7 @@
         <p>Your academic pulse for ${Edu.fmtFull(new Date())}.</p>
       </div>
       <div class="stat-grid">${stats.map(statCard).join("")}</div>
+      ${needsAttentionSection(overdue, upcoming)}
       <div class="dash-grid">
         <div class="card">
           <div class="card-head">
@@ -927,36 +1078,49 @@
       const st = Edu.effectiveStatus(a);
       if(f === "all") return true;
       if(f === "approved" || f === "rejected") return a.review === f;
+      if(f === "needs_revision") return st === "needs_revision" || a.review === "needs_revision";
       return st === f;
     }).sort(function(a,b){ return a.due.localeCompare(b.due); });
-    const filters = [["all","All"],["pending","Pending"],["submitted","Submitted"],["graded","Graded"],["overdue","Overdue"],["approved","Approved"],["rejected","Rejected"]];
+    const filters = [["all","All"],["pending","Due"],["submitted","Submitted"],["needs_revision","Needs revision"],["graded","Graded"],["overdue","Overdue"],["approved","Approved"],["rejected","Rejected"]];
     const rows = list.map(function(a){
       const st = Edu.effectiveStatus(a);
       const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "Subject teacher";
       const submission = a.submission ? `
         <div class="assign-submission">
-          <span class="pill violet">PDF · ${esc(a.submission.file)}</span>
-          <span class="pill green">Teacher notified · ${esc(teacher)}</span>
-          <span class="muted small">Submitted ${Edu.fmtDate(Edu.dateFromKey(a.submission.date))}</span>
+          <span class="pill violet">PDF · ${esc(a.submission.file || a.submission.fileName || "submission.pdf")}</span>
+          ${a.submission.fileUrl ? `<a class="pill" href="#" data-act="open-file" data-url="${esc(a.submission.fileUrl)}" data-file="${esc(a.submission.file || '')}">Open file</a>` : ""}
+          <span class="pill green">${esc(teacher)} notified</span>
+          <span class="muted small">Submitted ${Edu.fmtDateTime(a.submission.submittedAt || a.submission.date)}${a.submission.receiptId ? " · Receipt " + esc(a.submission.receiptId) : ""}</span>
         </div>` : "";
-      const review = a.review && a.review !== "pending"
-        ? `<span class="badge ${a.review === "approved" ? "green" : "red"}"><i></i>${a.review === "approved" ? "Approved" : "Rejected"}</span>`
-        : `<span class="badge neutral"><i></i>Awaiting review</span>`;
+      const review = a.review === "approved"
+        ? `<span class="badge green"><i></i>Approved</span>`
+        : (a.review === "needs_revision" || a.review === "rejected")
+          ? `<span class="badge red"><i></i>${a.review === "needs_revision" ? "Needs revision" : "Rejected"}</span>`
+          : `<span class="badge neutral"><i></i>Awaiting review</span>`;
       const feedback = a.feedback ? `<div class="assign-feedback">💬 ${esc(a.feedback)}</div>` : "";
       const gradeInfo = st === "graded" && a.grade != null
         ? `<span class="grade-pill">${a.grade}/${a.points} · ${Edu.gradeOf((a.grade/a.points)*100).letter}</span>`
         : "";
-      return `<div class="card assign-row">
+      return `<div class="card assign-row${Edu.state.focusAssignment === a.id ? " assign-focused" : ""}" id="assign-${esc(a.id)}">
         <div class="assign-icon ai-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
         <div class="assign-main"><div class="assign-title">${esc(a.title)}</div><div class="assign-meta"><span class="subject-tag">${esc(a.subject)}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(a.due))}</span><span>·</span><span>${a.points} pts</span></div>${feedback}${submission}</div>
         ${badge(st)}
         ${review}
         <div class="assign-actions">
-          ${st !== "graded" ? `<button class="btn btn-ghost btn-sm" data-act="upload-pdf" data-id="${a.id}">${a.submission ? "Re-upload PDF" : "Upload PDF"}</button>` : ""}
-          ${a.status === "pending" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="submitted">Mark Submitted</button>` : ""}
-          ${st === "submitted" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="pending">Reopen</button>` : ""}
+          ${st !== "graded" ? `<button class="btn btn-primary btn-sm" data-act="submit-pdf" data-id="${a.id}">${a.submission ? "Re-submit PDF" : "Submit PDF"}</button>` : ""}
+          ${st === "submitted" || st === "needs_revision" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="pending">Reopen</button>` : ""}
           ${gradeInfo}
         </div>
+        <div class="upload-progress" id="prog-${esc(a.id)}" hidden><div class="upload-bar"><i></i></div><span class="upload-pct">0%</span></div>
+        <div class="assign-submit-note muted small">Submission: single <b>PDF</b> · max <b>5 MB</b> · name ends in <b>.pdf</b> · one file. A timestamped receipt is saved and survives refresh.</div>
+        ${isTeacher() && a.submission && st !== "graded" ? `
+          <div class="teacher-review">
+            <input class="review-grade" placeholder="Grade (optional)" inputmode="numeric" data-id="${a.id}" />
+            <input class="review-feedback" placeholder="Feedback for student" data-id="${a.id}" />
+            <button class="btn btn-ghost btn-sm" data-act="teacher-review" data-id="${a.id}" data-review="approved">Grade / Approve</button>
+            <button class="btn btn-ghost btn-sm" data-act="teacher-review" data-id="${a.id}" data-review="needs_revision">Request revision</button>
+            <button class="btn btn-ghost btn-sm" data-act="teacher-review" data-id="${a.id}" data-review="rejected">Reject</button>
+          </div>` : ""}
       </div>`;
     }).join("");
 
@@ -1150,7 +1314,7 @@
         </div>
         ${statusBadge(c.status)}
         <div class="cert-actions">
-          ${c.status === "pending" ? `<button class="btn btn-primary btn-sm" data-act="cert-approve" data-id="${c.id}" title="Simulated teacher review - no teacher is actually involved">Approve (demo)</button><button class="btn btn-ghost btn-sm" data-act="cert-reject" data-id="${c.id}" title="Simulated teacher review">Reject (demo)</button>` : ``}
+          ${isTeacher() && c.status === "pending" ? `<button class="btn btn-primary btn-sm" data-act="cert-approve" data-id="${c.id}" title="Simulated teacher review - no teacher is actually involved">Approve (demo)</button><button class="btn btn-ghost btn-sm" data-act="cert-reject" data-id="${c.id}" title="Simulated teacher review">Reject (demo)</button>` : ``}
         </div>
       </div>`;
     }).join("");
@@ -2017,8 +2181,23 @@
     }
     updateRoleBadge();
     const h = (location.hash || "#/").replace(/^#/, "");
-    const key = h.replace(/^\//, "") || "dashboard";
+    const rawKey = h.replace(/^\//, "").split("?")[0] || "dashboard";
+    const segments = rawKey.split("/");
+    const key = segments[0] || "dashboard";
+    // Individual assignment deep link: #/assignments/<id>
+    if(key === "assignments" && segments[1]){
+      Edu.state.focusAssignment = decodeURIComponent(segments[1]);
+      Edu.state.assignFilter = null;
+    } else {
+      Edu.state.focusAssignment = null;
+    }
+    // Overdue shortcut in query: #/assignments?filter=overdue
+    if(key === "assignments" && /(?:^|[?&])filter=overdue\b/.test(h)) Edu.state.assignFilter = "overdue";
     setView(key);
+    if(key === "assignments" && Edu.state.focusAssignment){
+      const el = document.getElementById("assign-" + Edu.state.focusAssignment);
+      if(el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
+    }
   }
 
   /* ---------------- event delegation ---------------- */
@@ -2078,13 +2257,23 @@
       setView("assignments");
       return;
     }
+    if(act === "open-file"){
+      // Authorized download through the protected API; never a public blob URL.
+      e.preventDefault();
+      openProtectedFile(actEl.getAttribute("data-url"));
+      return;
+    }
+    if(act === "teacher-review"){
+      teacherReview(id, actEl.getAttribute("data-review"), actEl);
+      return;
+    }
     if(act === "assign-status"){
       const a = Edu.assignments.find(function(x){ return x.id === id; });
       if(a){ a.status = status; Edu.save(); toast("Assignment updated"); }
       setView("assignments");
       return;
     }
-    if(act === "upload-pdf"){
+    if(act === "submit-pdf" || act === "upload-pdf"){
       Edu.state.uploadAssignmentId = id;
       let input = document.getElementById("pdfInput");
       if(!input){
@@ -2285,6 +2474,7 @@
       return;
     }
     if(act === "cert-approve"){
+      if(!isTeacher()){ toast("Teacher role required"); return; }
       const cert = Edu.medicalCerts.find(function(x){ return x.id === id; });
       if(cert && cert.status !== "approved"){
         cert.status = "approved";
@@ -2298,6 +2488,7 @@
       return;
     }
     if(act === "cert-reject"){
+      if(!isTeacher()){ toast("Teacher role required"); return; }
       const cert = Edu.medicalCerts.find(function(x){ return x.id === id; });
       if(cert){
         cert.status = "rejected";

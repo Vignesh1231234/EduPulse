@@ -53,25 +53,76 @@ window.EduAPI = (function () {
     }
   }
 
-  async function post(path, body) {
+  var token = null; // protected-API bearer token (set after login)
+
+  function authHeaders(extra) {
+    var headers = Object.assign({ "content-type": "application/json", accept: "application/json" }, extra || {});
+    if (token) headers["authorization"] = "Bearer " + token;
+    return headers;
+  }
+
+  async function post(path, body, extraHeaders) {
     if (!base) throw new Error("EDUPULSE_API_BASE is not set");
 
     var controller = new AbortController();
-    var timer = setTimeout(function () {
-      controller.abort();
-    }, TIMEOUT_MS);
+    var timer = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
 
     try {
       var response = await fetch(base + path, {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
+        headers: authHeaders(extraHeaders),
         body: JSON.stringify(body),
         signal: controller.signal
       });
-      if (!response.ok) throw new Error("API responded " + response.status);
+      if (!response.ok) {
+        var detail = "";
+        try { var ej = await response.json(); detail = (ej && ej.error && ej.error.message) || ""; } catch (e2) {}
+        throw new Error("API responded " + response.status + (detail ? ": " + detail : ""));
+      }
       return await response.json();
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  /* Sign in against the protected backend. Returns true on success.
+   * The static site keeps its local demo fallback when this fails. */
+  async function login(usn, password) {
+    if (!base) return false;
+    try {
+      var response = await fetch(base + "/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ usn: usn, password: password })
+      });
+      if (!response.ok) return false;
+      var data = await response.json();
+      if (data && data.token) { token = data.token; return true; }
+      return false;
+    } catch (err) {
+      if (window.console) console.warn("[EduAPI] backend login failed - using local demo.");
+      return false;
+    }
+  }
+
+  function logout() { token = null; }
+  function isAuthed() { return Boolean(token); }
+
+  /* Authorized file open: fetch protected bytes with our token, then blob-URL. */
+  async function openFile(pathOrUrl) {
+    if (!base || !token) return { ok: false, reason: "not_authed" };
+    var full = /^https?:\/\//.test(pathOrUrl)
+      ? pathOrUrl
+      : base + (pathOrUrl.charAt(0) === "/" ? pathOrUrl.replace(/^\/api/, "") : "/" + pathOrUrl);
+    try {
+      var response = await fetch(full, { headers: { authorization: "Bearer " + token } });
+      if (!response.ok) return { ok: false, status: response.status };
+      var blob = await response.blob();
+      var objUrl = URL.createObjectURL(blob);
+      window.open(objUrl, "_blank");
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
     }
   }
 
@@ -236,20 +287,37 @@ window.EduAPI = (function () {
     }
   }
 
-  async function submitAssignment(submission) {
+  async function submitAssignment(submission, idempotencyKey) {
     try {
-      return await post("/submissions", submission);
+      var headers = idempotencyKey ? { "idempotency-key": idempotencyKey } : {};
+      return await post("/submissions", submission, headers);
     } catch (err) {
       warn(err);
-      return { submission: null, offline: true };
+      return { submission: null, offline: true, error: err.message };
+    }
+  }
+
+  /* Teacher: grade or request revision on a real submission. */
+  async function gradeSubmission(submissionId, payload, idempotencyKey) {
+    try {
+      var headers = idempotencyKey ? { "idempotency-key": idempotencyKey } : {};
+      return await post("/submissions/" + encodeURIComponent(submissionId) + "/grade", payload, headers);
+    } catch (err) {
+      warn(err);
+      return { submission: null, offline: true, error: err.message };
     }
   }
 
   return {
     base: base,
     isConfigured: Boolean(base),
+    login: login,
+    logout: logout,
+    isAuthed: isAuthed,
     submitGrievance: submitGrievance,
     submitAssignment: submitAssignment,
+    gradeSubmission: gradeSubmission,
+    openFile: openFile,
     getHealth: getHealth,
     getMe: getMe,
     getSummary: getSummary,

@@ -725,3 +725,30 @@ a.stat-card{color:inherit; text-decoration:none; cursor:pointer;}
 .stat-formula{font-size:10.5px; color:var(--muted); margin-top:3px; font-weight:600; letter-spacing:.2px;}
 .stat-link{color:#fb7185; font-weight:800; text-decoration:underline; text-underline-offset:2px; cursor:pointer;}
 .stat-link:hover{color:#fda4af;}
+
+/* Needs attention (dashboard) */
+.attention-card { margin: 0 0 18px; }
+.attention-list { display: grid; gap: 10px; }
+.attention-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border, #2a2a3a); border-radius: 10px; text-decoration: none; color: inherit; background: var(--card-bg, rgba(255,255,255,.03)); transition: border-color .15s ease; }
+.attention-item:hover { border-color: var(--accent, #6d5efc); }
+.attention-item.danger { border-color: rgba(244,63,94,.45); }
+.attention-item.warn { border-color: rgba(245,158,11,.4); }
+.attention-item.ok { border-color: rgba(16,185,129,.4); }
+.attention-icon { font-size: 18px; flex: 0 0 auto; }
+.attention-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.attention-go { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--accent, #8b7cff); white-space: nowrap; }
+
+.assign-focused { outline: 2px solid var(--accent, #6d5efc); outline-offset: 2px; }
+
+/* assignment submission flow */
+.upload-progress { margin: 8px 0 4px; display: flex; align-items: center; gap: 8px; }
+.upload-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--border, #2a2a3a); overflow: hidden; }
+.upload-bar i { display: block; height: 100%; width: 0; background: var(--accent, #6d5efc); transition: width .2s ease; }
+.upload-pct { font-size: 12px; min-width: 38px; text-align: right; }
+.assign-submit-note { margin-top: 6px; }
+.teacher-review { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; width: 100%; }
+.teacher-review input { padding: 6px 8px; border: 1px solid var(--border, #2a2a3a); border-radius: 8px; background: transparent; color: inherit; font-size: 13px; }
+.teacher-review .review-grade { width: 110px; }
+.teacher-review .review-feedback { flex: 1 1 160px; }
+
+.upload-progress[hidden] { display: none; }

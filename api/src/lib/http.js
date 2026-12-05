@@ -41,4 +41,4 @@ function handle(fn) {
   };
 }
 
-module.exports = { json, fail, handle };
+module.exports = { json, fail, handle, corsOrigin };
