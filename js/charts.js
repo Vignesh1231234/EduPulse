@@ -23,7 +23,7 @@ Edu.charts.donut = function(container, percent, opts){
 
 Edu.charts.area = function(container, points, opts){
   opts = opts || {};
-  const w = 360, h = 170, padL = 12, padR = 12, padT = 16, padB = 22;
+  const w = 360, h = 170, padL = 34, padR = 12, padT = 18, padB = 22;
   const max = opts.max || Math.max(20, ...points.map(function(p){ return p.value; }));
   const n = points.length;
   const iw = w - padL - padR;
@@ -37,9 +37,10 @@ Edu.charts.area = function(container, points, opts){
   const gid = "ag"+Math.round(Math.random()*1e6);
   const lgid = "lg"+Math.round(Math.random()*1e6);
   let grid = "";
-  [0.33,0.66,1].forEach(function(f){
-    const yv = padT + (ih*f);
+  [0.25, 0.5, 0.75, 1].forEach(function(frac){
+    const yv = padT + ih - ih*frac;
     grid += '<line x1="'+padL+'" y1="'+yv.toFixed(1)+'" x2="'+(w-padR).toFixed(1)+'" y2="'+yv.toFixed(1)+'" stroke="rgba(255,255,255,.06)" stroke-width="1"/>';
+    grid += '<text x="'+(padL-7)+'" y="'+(yv+3).toFixed(1)+'" text-anchor="end" fill="#8b95aa" font-size="8.5" font-weight="600" font-family="Inter, sans-serif">'+Math.round(max*frac)+'%</text>';
   });
   const idxs = [];
   const stepI = Math.max(1, Math.ceil(n/4));
@@ -53,6 +54,8 @@ Edu.charts.area = function(container, points, opts){
   for(let i=0;i<n;i++){
     dots += '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(points[i].value).toFixed(1)+'" r="3" fill="#a78bfa" stroke="#0a0f1e" stroke-width="2"><title>'+points[i].label+": "+points[i].value+"%</title></circle>";
   }
+  const last = points[n-1];
+  const lastLabel = '<text x="'+(X(n-1)-6).toFixed(1)+'" y="'+(Y(last.value)-8).toFixed(1)+'" text-anchor="end" fill="#e7eaf3" font-size="10" font-weight="700" font-family="Inter, sans-serif">'+last.value+'%</text>';
   container.innerHTML =
     '<svg class="chart-svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="width:100%;height:170px">' +
       '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa" stop-opacity="0.35"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/></linearGradient>' +
@@ -60,7 +63,7 @@ Edu.charts.area = function(container, points, opts){
       grid +
       '<path d="'+area+'" fill="url(#'+gid+')" />' +
       '<path d="'+line+'" fill="none" stroke="url(#'+lgid+')" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />' +
-      dots + xlabels +
+      dots + lastLabel + xlabels +
     '</svg>';
 };
 

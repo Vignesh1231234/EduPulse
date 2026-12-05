@@ -93,6 +93,12 @@
     EduAPI.getHealth().then(function(h){
       const online = h && h.status === "ok";
       setApiBadge(online, h && h.dataMode);
+      const syncEl = document.getElementById("apiSyncTime");
+      if(syncEl && online){
+        syncEl.hidden = false;
+        syncEl.textContent = "synced " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        syncEl.title = "Last successful contact with " + EduAPI.base;
+      }
       if(!online || Edu.hadSavedState) return;
       return Promise.all([EduAPI.getMe(), EduAPI.getMarks(), EduAPI.getAssignments(), EduAPI.getProjects()]).then(function(r){
         const me = r[0], marks = r[1], assigns = r[2], projs = r[3];
@@ -375,7 +381,7 @@
             <button class="btn btn-demo btn-block" type="button" id="demoLogin">⚡ Try Demo · sample dashboard</button>
             <div id="loginError" class="login-error"></div>
           </form>
-          <div class="login-demo-note">Demo account: USN <b>1NH23CS294</b> · DOB <b>2005-04-18</b></div>
+          <div class="login-demo-note">New here? Use <b>Try Demo</b> to explore a sample dashboard.</div>
           <div class="login-help">Runs locally in your browser · each USN keeps its own login count on this device.</div>
         </div>
       </div>`;
@@ -1969,7 +1975,7 @@
       n.classList.toggle("active", n.getAttribute("data-to") === activePath);
     });
     const dashTrend = document.getElementById("dashTrend");
-    if(dashTrend){ Edu.charts.area(dashTrend, Edu.attTrend(30)); }
+    if(dashTrend){ Edu.charts.area(dashTrend, Edu.attTrend(30), { max: 100 }); }
     const dashDonut = document.getElementById("dashDonut");
     if(dashDonut){ Edu.charts.donut(dashDonut, Edu.overallAttendance().rate, { color:"#8b5cf6" }); }
     const attDonut = document.getElementById("attDonut");
