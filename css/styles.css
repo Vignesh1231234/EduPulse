@@ -752,3 +752,6 @@ a.stat-card{color:inherit; text-decoration:none; cursor:pointer;}
 .teacher-review .review-feedback { flex: 1 1 160px; }
 
 .upload-progress[hidden] { display: none; }
+
+.chip.below-threshold { border-color: rgba(244,63,94,.5); }
+.below-threshold-note { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(244,63,94,.12); color: #f43f5e; font-size: 13px; }

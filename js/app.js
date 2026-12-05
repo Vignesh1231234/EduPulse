@@ -934,7 +934,7 @@
             const st = Edu.subjectStats(s);
             const p = st.rate;
             const col = p>=75 ? "#10b981" : (p>=55 ? "#f59e0b" : "#f43f5e");
-            return `<button class="chip ${s===sub ? "active" : ""}" data-act="select-subject" data-sub="${esc(s)}"><span class="chip-dot" style="background:${col}"></span>${esc(s)}<span class="chip-pct">${p}%</span></button>`;
+            return `<button class="chip ${s===sub ? "active" : ""}${p < Edu.eligibilityRules.minAttendance ? " below-threshold" : ""}" data-act="select-subject" data-sub="${esc(s)}"><span class="chip-dot" style="background:${col}"></span>${esc(s)}<span class="chip-pct">${p}%</span></button>`;
           }).join("")}
         </div>
         <div class="att-grid">
@@ -988,6 +988,8 @@
             <div class="att-stat"><div class="v" style="color:${rateColor}">${stats.rate}%</div><div class="l">Attendance</div></div>
           </div>
           <div class="muted-note">${esc(Edu.ATTENDANCE_POLICY.formula)}<br/>${esc(Edu.ATTENDANCE_POLICY.label)}</div>
+          ${stats.rate < Edu.eligibilityRules.minAttendance ? `<div class="below-threshold-note">⚠ ${esc(sub)} is below the ${Edu.eligibilityRules.minAttendance}% threshold.</div>` : ""}
+          <button class="btn btn-ghost btn-sm" style="margin-top:8px" data-act="report-correction" data-sub="${esc(sub)}">Report a correction</button>
         </div>
         <div class="card">
           <div class="card-head"><div><div class="card-title">Subject Teachers</div><div class="card-sub">Contact your subject teachers</div></div></div>
@@ -2255,6 +2257,17 @@
       Edu.save();
       if(location.hash !== "#/assignments") location.hash = "#/assignments";
       setView("assignments");
+      return;
+    }
+    if(act === "report-correction"){
+      e.preventDefault();
+      Edu.state.correctionSubject = actEl.getAttribute("data-sub") || Edu.state.subject;
+      if(location.hash !== "#/help") location.hash = "#/help";
+      setView("help");
+      // deep link with the relevant record preselected
+      const box = document.querySelector('#view input[name="subject"], #view select[name="subject"], #view textarea[name="text"]');
+      if(box){ box.focus(); }
+      toast("Report a correction · " + (Edu.state.correctionSubject || ""));
       return;
     }
     if(act === "open-file"){
