@@ -857,7 +857,7 @@
       <div class="filter-row">
         ${filters.map(function(fx){ return `<button class="chip ${f === fx[0] ? "active" : ""}" data-act="assign-filter" data-val="${fx[0]}">${fx[1]}</button>`; }).join("")}
         <div style="flex:1"></div>
-        <button class="btn btn-primary" data-act="open-modal" data-type="assignment">+ New Assignment</button>
+        <span class="muted small">🔒 New assignments are created by teachers</span>
       </div>
       <div class="assign-list">${rows}</div>
       ${list.length === 0 ? '<div class="card empty">No assignments in this view!</div>' : ""}
