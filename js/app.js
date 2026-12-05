@@ -332,6 +332,12 @@
 
   /* ---------------- login ---------------- */
   function isLoggedIn(){ return !!(Edu.session && Edu.session.usn); }
+  function isTeacher(){ return !!(Edu.session && Edu.session.role === "teacher"); }
+
+  function updateRoleBadge(){
+    const el = document.getElementById("roleBadge");
+    if(el) el.hidden = !isTeacher();
+  }
 
   function showLogin(){
     let el = document.getElementById("loginScreen");
@@ -348,6 +354,7 @@
           <form id="loginForm" class="form-grid" style="margin-top:18px">
             <div class="field"><label>USN</label><input name="usn" required placeholder="e.g. 1NH23CS294" autocomplete="username" maxlength="14"/></div>
             <div class="field"><label>Date of Birth</label><input name="dob" type="date" required /></div>
+            <div class="field"><label>Sign in as</label><select name="role"><option value="student">Student</option><option value="teacher">Teacher (demo)</option></select></div>
             <div id="loginCountHint" class="login-hint"></div>
             <button class="btn btn-primary btn-block" type="submit">Sign in</button>
             <div id="loginError" class="login-error"></div>
@@ -379,7 +386,8 @@
       Edu.logins = Edu.logins || {};
       const count = ((Edu.logins[usn] && Edu.logins[usn].count) || 0) + 1;
       Edu.logins[usn] = { count: count, last: new Date().toISOString() };
-      Edu.session = { usn: usn, dob: dob, at: new Date().toISOString() };
+      const role = form.querySelector('[name="role"]').value === "teacher" ? "teacher" : "student";
+      Edu.session = { usn: usn, dob: dob, role: role, at: new Date().toISOString() };
       Edu.save();
       el.remove();
       toast("Welcome, " + usn + " · sign-in #" + count);
@@ -561,6 +569,9 @@
     if(a.status === "pending") a.status = "submitted";
     Edu.save();
     const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "your teacher";
+    if(window.EduAPI && EduAPI.isConfigured){
+      EduAPI.submitAssignment({ assignmentId:a.id, title:a.title, subject:a.subject, usn:(Edu.session && Edu.session.usn) || Edu.user.usn, fileName:file.name, teacher:teacher });
+    }
     notify("Assignment PDF submitted", a.title + " · sent to " + teacher, "assignments");
     toast("PDF submitted · " + teacher + " notified");
     setView("assignments");
@@ -701,7 +712,16 @@
     const rateColor = stats.rate>=75 ? "#10b981" : (stats.rate>=55 ? "#f59e0b" : "#f43f5e");
     const donutColor = rateColor;
     const selInfo = sel ? `<div class="mark-date">${Edu.fmtDate(Edu.dateFromKey(sel))} <span class="muted">· ${Edu.dayName(Edu.dateFromKey(sel))}</span></div>` : `<div class="mark-date muted">Pick a date from the calendar</div>`;
-    const markPanel = `
+    const markPanel = isTeacher() ? `
+      <div class="card mark-panel">
+        <div class="mark-panel-info">${selInfo}</div>
+        <div class="status-btns">
+          ${["P","L","A"].map(function(st){
+            const labels = { P:"Present", L:"Late", A:"Absent" };
+            return `<button class="status-btn ${selStatus===st ? "sel-"+st : ""}" data-act="mark" data-sub="${esc(sub)}" data-date="${sel || ""}" data-status="${st}" ${sel ? "" : "disabled"}><span class="status-dot"></span>${labels[st]}</button>`;
+          }).join("")}
+        </div>
+      </div>` : `
       <div class="card mark-panel">
         <div class="mark-panel-info">${selInfo}</div>
         <div class="muted small">🔒 Attendance can only be marked by teachers. Contact ${esc(teacherOf(sub))} for corrections, or raise a concern in the Help Centre.</div>
@@ -835,6 +855,10 @@
         <div id="marksBars"></div>
       </div>
       <div class="marks-grid">${subjectCards}</div>
+      ${isTeacher() ? `<div class="card spread">
+        <div><div class="card-title">Teacher · Add Marks</div><div class="card-sub">Record a new exam score for any subject.</div></div>
+        <button class="btn btn-primary" data-act="open-modal" data-type="marks">+ Add Marks</button>
+      </div>` : ""}
       <div class="card">
         <div class="card-head"><div><div class="card-title">Backlogs</div><div class="card-sub">Active papers, results awaited and cleared</div></div><span class="badge neutral">${Edu.backlogs.length} total</span></div>
         <div class="att-stats-grid">
@@ -898,7 +922,9 @@
       <div class="filter-row">
         ${filters.map(function(fx){ return `<button class="chip ${f === fx[0] ? "active" : ""}" data-act="assign-filter" data-val="${fx[0]}">${fx[1]}</button>`; }).join("")}
         <div style="flex:1"></div>
-        <span class="muted small">🔒 New assignments are created by teachers</span>
+        ${isTeacher()
+          ? `<button class="btn btn-primary" data-act="open-modal" data-type="assignment">+ New Assignment</button>`
+          : `<span class="muted small">🔒 New assignments are created by teachers</span>`}
       </div>
       <div class="assign-list">${rows}</div>
       ${list.length === 0 ? '<div class="card empty">No assignments in this view!</div>' : ""}
@@ -1937,6 +1963,7 @@
       if(!document.getElementById("loginScreen")) showLogin();
       return;
     }
+    updateRoleBadge();
     const h = (location.hash || "#/").replace(/^#/, "");
     const key = h.replace(/^\//, "") || "dashboard";
     setView(key);
@@ -2397,6 +2424,9 @@
       const analysis = analyseGrievance(text, chosen);
       Edu.grievances.unshift({ id:"gr"+Date.now(), category:analysis.category, text:text, severity:analysis.severity, status:"open", date:Edu.todayKey() });
       Edu.save();
+      if(window.EduAPI && EduAPI.isConfigured){
+        EduAPI.submitGrievance({ text:text, category:analysis.category, severity:analysis.severity });
+      }
       toast("Submitted anonymously · analyser: " + analysis.category + " · urgency " + analysis.severity);
       setView("grievance");
       return;

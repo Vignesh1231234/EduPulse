@@ -53,6 +53,28 @@ window.EduAPI = (function () {
     }
   }
 
+  async function post(path, body) {
+    if (!base) throw new Error("EDUPULSE_API_BASE is not set");
+
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, TIMEOUT_MS);
+
+    try {
+      var response = await fetch(base + path, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("API responded " + response.status);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /* ---------------- local fallbacks ---------------- */
 
   function localSummary() {
@@ -205,9 +227,29 @@ window.EduAPI = (function () {
     }
   }
 
+  async function submitGrievance(grievance) {
+    try {
+      return await post("/grievances", grievance);
+    } catch (err) {
+      warn(err);
+      return { grievance: null, offline: true };
+    }
+  }
+
+  async function submitAssignment(submission) {
+    try {
+      return await post("/submissions", submission);
+    } catch (err) {
+      warn(err);
+      return { submission: null, offline: true };
+    }
+  }
+
   return {
     base: base,
     isConfigured: Boolean(base),
+    submitGrievance: submitGrievance,
+    submitAssignment: submitAssignment,
     getHealth: getHealth,
     getMe: getMe,
     getSummary: getSummary,

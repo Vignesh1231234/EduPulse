@@ -6,6 +6,8 @@ import attendance from "../src/functions/attendance.js";
 import marks from "../src/functions/marks.js";
 import assignments from "../src/functions/assignments.js";
 import projects from "../src/functions/projects.js";
+import grievances from "../src/functions/grievances.js";
+import submissions from "../src/functions/submissions.js";
 
 const context = { log() {}, warn() {}, error() {} };
 
@@ -100,6 +102,56 @@ describe("GET /api/projects", () => {
     expect(res.status).toBe(200);
     expect(res.body.projects).toHaveLength(3);
     expect(res.body.projects[0].name).toBe("AI Study Assistant");
+  });
+});
+
+function postRequest(body) {
+  return { method: "POST", query: new URLSearchParams(), json: async () => body };
+}
+
+function getRequest() {
+  return { method: "GET", query: new URLSearchParams() };
+}
+
+async function callRaw(mod, req) {
+  const response = await mod.handler(req, context);
+  return { status: response.status, body: JSON.parse(response.body) };
+}
+
+describe("POST /api/grievances", () => {
+  it("stores an anonymous grievance", async () => {
+    const res = await callRaw(grievances, postRequest({ text: "The projector in B-204 is broken.", category: "Infrastructure", severity: "medium" }));
+    expect(res.status).toBe(201);
+    expect(res.body.grievance.anonymous).toBe(true);
+    expect(res.body.grievance.category).toBe("Infrastructure");
+    expect(res.body.grievance.id).toMatch(/^gr/);
+  });
+
+  it("rejects a text that is too short", async () => {
+    const res = await callRaw(grievances, postRequest({ text: "hi" }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("invalid_text");
+  });
+
+  it("lists stored grievances", async () => {
+    const res = await callRaw(grievances, getRequest());
+    expect(res.status).toBe(200);
+    expect(res.body.grievances.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("POST /api/submissions", () => {
+  it("stores a PDF submission", async () => {
+    const res = await callRaw(submissions, postRequest({ assignmentId: "a1", title: "Linear Algebra", subject: "Mathematics", usn: "1NH23CS294", fileName: "solutions.pdf", teacher: "Dr. Priya Nair" }));
+    expect(res.status).toBe(201);
+    expect(res.body.submission.status).toBe("submitted");
+    expect(res.body.submission.fileName).toBe("solutions.pdf");
+  });
+
+  it("rejects non-PDF files", async () => {
+    const res = await callRaw(submissions, postRequest({ title: "x", fileName: "notes.docx" }));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("invalid_file");
   });
 });
 
