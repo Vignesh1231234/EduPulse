@@ -440,12 +440,13 @@
       </button>`;
     }).join("");
     const perm = (window.Notification && Notification.permission) || "unsupported";
+    const unreadCount = items.filter(function(n){ return !n.read; }).length;
     showModal(`
       <div class="modal-title">Notifications</div>
-      <div class="modal-sub">${items.filter(function(n){ return !n.read; }).length} unread · ${items.length} total</div>
+      <div class="modal-sub">${unreadCount} unread · ${items.length} total</div>
       <div class="notif-list">${rows || '<div class="empty">No notifications yet.</div>'}</div>
       <div class="modal-foot" style="justify-content:space-between">
-        <button class="btn btn-ghost btn-sm" data-act="read-all-notifs">Mark all read</button>
+        <button class="btn btn-ghost btn-sm" data-act="read-all-notifs" ${unreadCount ? "" : "disabled"}>${unreadCount ? "Mark all read" : "All read ✓"}</button>
         ${perm === "granted"
           ? `<span class="pill green">Browser notifications on</span>`
           : perm === "denied"
@@ -2205,10 +2206,12 @@
       return;
     }
     if(act === "read-all-notifs"){
+      const unread = Edu.notifications.filter(function(n){ return !n.read; }).length;
       Edu.notifications.forEach(function(n){ n.read = true; });
       Edu.save();
       updateBell();
       openNotifications();
+      toast(unread ? "Marked " + unread + " notification" + (unread === 1 ? "" : "s") + " as read" : "No unread notifications");
       return;
     }
     if(act === "enable-notifs"){
