@@ -1749,7 +1749,7 @@
         <div class="progress"><i style="width:${pct}%"></i></div>
         <div class="stack" style="gap:7px; margin-top:14px">
           ${s.units.map(function(u, i){
-            return `<button class="task ${u.done ? "done" : ""}" data-act="syllabus-toggle" data-sub="${esc(s.subject)}" data-unit="${i}"><span class="task-check">${u.done ? "✓" : "○"}</span><span class="task-name">${esc(u.name)}</span></button>`;
+            return `<button class="task ${u.done ? "syll-done" : "syll-todo"}" data-act="syllabus-toggle" data-sub="${esc(s.subject)}" data-unit="${i}"><span class="task-check">${u.done ? "✓" : "✕"}</span><span class="task-name">${esc(u.name)}</span></button>`;
           }).join("")}
         </div>
       </div>`;
