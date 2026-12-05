@@ -36,8 +36,9 @@ for (let i = 0; i < 5; i++) {
   Edu.att["Mathematics"]["2026-11-0" + (i + 1)] = "L"; // all late
 }
 const allLate = Edu.subjectStats("Mathematics");
-assert("Bug 3 · attendance rate is 0 not NaN when all late",
-       allLate.rate === 0 && !Number.isNaN(allLate.rate),
+// Policy (see Edu.ATTENDANCE_POLICY): late classes count as attended, so all-late is 100%, never NaN.
+assert("Bug 3 · all-late attendance is 100% (late counts as attended), never NaN",
+       allLate.rate === 100 && !Number.isNaN(allLate.rate),
        "rate=" + allLate.rate);
 
 // reset for subsequent tests

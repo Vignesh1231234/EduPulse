@@ -1,7 +1,10 @@
 /* Pure calculation layer — the same rules as the frontend's js/data.js.
+ * Attendance math is delegated to lib/academics.js so there is one policy.
  * Keeping this free of Azure SDK code makes it unit-testable. */
 
 "use strict";
+
+const academics = require("./academics");
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -37,46 +40,34 @@ function fmtShort(d) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function subjectStats(attendance, subject, now = new Date()) {
-  const map = attendance[subject] || {};
+function uptoToday(map, now) {
   const today = todayKey(now);
-  let present = 0;
-  let late = 0;
-  let absent = 0;
-  let total = 0;
-
-  for (const key of Object.keys(map)) {
-    if (key > today) continue;
-    const status = map[key];
-    if (status !== "P" && status !== "L" && status !== "A") continue;
-    total++;
-    if (status === "P") present++;
-    else if (status === "L") late++;
-    else absent++;
+  const out = {};
+  for (const key of Object.keys(map || {})) {
+    if (key <= today) out[key] = map[key];
   }
+  return out;
+}
 
-  const denominator = present + absent;
-  const rate = denominator > 0 ? Math.round((100 * present) / denominator) : 0;
-  return { present, late, absent, total, rate };
+function subjectStats(attendance, subject, now = new Date()) {
+  return academics.subjectStats(uptoToday(attendance[subject], now));
 }
 
 function overallAttendance(attendance, subjects, now = new Date()) {
-  let present = 0;
-  let late = 0;
-  let absent = 0;
-  let total = 0;
-
+  const totals = { present: 0, late: 0, absent: 0, medical: 0, cancelled: 0, total: 0 };
   for (const subject of subjects) {
     const stats = subjectStats(attendance, subject, now);
-    present += stats.present;
-    late += stats.late;
-    absent += stats.absent;
-    total += stats.total;
+    totals.present += stats.present;
+    totals.late += stats.late;
+    totals.absent += stats.absent;
+    totals.medical += stats.medical;
+    totals.cancelled += stats.cancelled;
+    totals.total += stats.total;
   }
-
-  const denominator = present + absent;
-  const rate = denominator > 0 ? Math.round((100 * present) / denominator) : 0;
-  return { present, late, absent, total, rate };
+  totals.attended = academics.attendedOf(totals);
+  totals.held = totals.attended + totals.absent;
+  totals.rate = academics.attendanceRate(totals);
+  return totals;
 }
 
 function attTrend(attendance, subjects, days = 30, now = new Date()) {
@@ -89,7 +80,7 @@ function attTrend(attendance, subjects, days = 30, now = new Date()) {
 
     for (const subject of subjects) {
       const status = (attendance[subject] || {})[key];
-      if (status === "P") present++;
+      if (status === "P" || status === "L" || status === "ML") present++;
       else if (status === "A") absent++;
     }
 

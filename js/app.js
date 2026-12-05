@@ -96,8 +96,8 @@
       const syncEl = document.getElementById("apiSyncTime");
       if(syncEl && online){
         syncEl.hidden = false;
-        syncEl.textContent = "synced " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-        syncEl.title = "Last successful contact with " + EduAPI.base;
+        syncEl.textContent = "API contacted " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        syncEl.title = "API contacted — read access to " + EduAPI.base;
       }
       if(!online || Edu.hadSavedState) return;
       return Promise.all([EduAPI.getMe(), EduAPI.getMarks(), EduAPI.getAssignments(), EduAPI.getProjects()]).then(function(r){
@@ -151,18 +151,18 @@
         item("Exam", "Attendance ≥ " + rules.minAttendance + "%", att.rate >= rules.minAttendance, att.rate + "% overall", "Attend more classes or submit an approved medical certificate."),
         item("Exam", "Exam fees paid", feeDue === 0, feeDue ? "₹" + feeDue.toLocaleString("en-IN") + " due" : "All cleared", "Pay the exam fee in the Fees section."),
         item("Exam", "Internal marks ≥ " + rules.minInternal + "%", mk.avg >= rules.minInternal, mk.avg + "% average", "Improve internals by resubmitting assignments."),
-        item("Exam", "CGPA ≥ " + rules.minCgpa.toFixed(1), cgpa >= rules.minCgpa, cgpa.toFixed(2) + " CGPA", "Clear backlogs and improve grades.")
+        item("Exam", "CGPA ≥ " + rules.minCgpa.toFixed(1) + " / 10", cgpa >= rules.minCgpa, cgpa.toFixed(2) + " / 10 CGPA", "Clear backlogs and improve grades.")
       ],
       placement: [
-        item("Placement", "CGPA ≥ " + rules.placementCgpa.toFixed(1), cgpa >= rules.placementCgpa, cgpa.toFixed(2) + " CGPA", "Raise your CGPA above the placement cut-off."),
+        item("Placement", "CGPA ≥ " + rules.placementCgpa.toFixed(1) + " / 10", cgpa >= rules.placementCgpa, cgpa.toFixed(2) + " / 10 CGPA", "Raise your CGPA above the placement cut-off."),
         item("Placement", "No active backlogs", activeBacklogs === 0, activeBacklogs + " active", "Clear active backlogs to unlock campus placements.")
       ],
       scholarship: [
-        item("Scholarship", "CGPA ≥ " + rules.scholarshipCgpa.toFixed(1), cgpa >= rules.scholarshipCgpa, cgpa.toFixed(2) + " CGPA", "Merit scholarships need a CGPA of " + rules.scholarshipCgpa + " or higher."),
+        item("Scholarship", "CGPA ≥ " + rules.scholarshipCgpa.toFixed(1) + " / 10", cgpa >= rules.scholarshipCgpa, cgpa.toFixed(2) + " / 10 CGPA", "Merit scholarships need a CGPA of " + rules.scholarshipCgpa + " / 10 or higher."),
         item("Scholarship", "No active backlogs", activeBacklogs === 0, activeBacklogs + " active", "Clear active backlogs to apply for merit scholarships.")
       ],
       honors: [
-        item("Honors", "CGPA ≥ " + rules.honorsCgpa.toFixed(1), cgpa >= rules.honorsCgpa, cgpa.toFixed(2) + " CGPA", "Honors degree requires a CGPA of " + rules.honorsCgpa + ".")
+        item("Honors", "CGPA ≥ " + rules.honorsCgpa.toFixed(1) + " / 10", cgpa >= rules.honorsCgpa, cgpa.toFixed(2) + " / 10 CGPA", "Honors degree requires a CGPA of " + rules.honorsCgpa + " / 10.")
       ]
     };
   }
@@ -204,8 +204,8 @@
       const low = Edu.SUBJECTS.map(function(s){ return { s:s, r:Edu.subjectStats(s).rate }; }).sort(function(a,b){ return a.r - b.r; })[0];
       return "Your overall attendance is " + att.rate + "% (" + att.present + " present, " + att.late + " late, " + att.absent + " absent, " + (att.medical||0) + " medical of " + att.total + " classes). The minimum is " + rules.minAttendance + "%, so you are " + (att.rate >= rules.minAttendance ? "above the limit ✅" : "below the limit ❌") + ". Your lowest subject is " + low.s + " at " + low.r + "%.";
     }
-    if(/sgpa/.test(q)) return "Your latest SGPA is " + Edu.academics.sgpa.toFixed(2) + " with " + Edu.academics.creditsEarned + " of " + Edu.academics.creditsTotal + " credits earned.";
-    if(/cgpa|gpa|grade point/.test(q)) return "Your CGPA is " + Edu.academics.cgpa.toFixed(2) + " and your latest SGPA is " + Edu.academics.sgpa.toFixed(2) + ". Scholarships need " + rules.scholarshipCgpa.toFixed(1) + ", placements need " + rules.placementCgpa.toFixed(1) + ", and honors needs " + rules.honorsCgpa.toFixed(1) + ".";
+    if(/sgpa/.test(q)) return "Your latest SGPA is " + Edu.academics.sgpa.toFixed(2) + " / 10 with " + Edu.academics.creditsEarned + " of " + Edu.academics.creditsTotal + " credits earned.";
+    if(/cgpa|gpa|grade point/.test(q)) return "Your CGPA is " + Edu.academics.cgpa.toFixed(2) + " / 10 and your latest SGPA is " + Edu.academics.sgpa.toFixed(2) + " / 10. Scholarships need " + rules.scholarshipCgpa.toFixed(1) + " / 10, placements need " + rules.placementCgpa.toFixed(1) + " / 10, and honors needs " + rules.honorsCgpa.toFixed(1) + " / 10.";
     if(/backlog|arrear|fail/.test(q)) return "You have " + active + " active, " + pending + " pending (result awaited) and " + cleared + " cleared backlogs." + (active ? " Active: " + Edu.backlogs.filter(function(b){ return b.status === "active"; }).map(function(b){ return b.subject; }).join(", ") + "." : "");
     if(/eligible|eligibility|exam|hall ticket/.test(q)){
       const bad = rep.exam.filter(function(x){ return !x.pass; });
@@ -457,7 +457,7 @@
       <div class="ec-mini-grid">${top}</div>
       <div class="modal-foot">
         <button class="btn btn-ghost" data-act="close-modal">Close</button>
-        <button class="btn btn-primary" data-act="sos-report">Report an incident</button>
+        <button class="btn btn-primary" data-act="sos-report" title="Simulated report - nothing is sent in this build">Report an incident (demo)</button>
       </div>`);
   }
 
@@ -658,11 +658,11 @@
 
     const stats = [
       { icon:"cal", tint:"si-green", label:"Attendance", value: att.rate+"%",
-        sub: att.present+" Present · "+att.late+" Late · "+att.absent+" Absent" + (att.medical ? " · "+att.medical+" Medical" : ""),
-        formula: "rate = Present ÷ (Present + Absent)",
-        tip: att.rate+"% = "+att.present+" ÷ ("+att.present+" + "+att.absent+"). Late classes are not counted in the rate; medical leave counts as attended.",
+        sub: att.attended+" attended of "+att.held+" · "+att.present+"P / "+att.late+"L / "+att.absent+"A" + (att.medical ? " / "+att.medical+"ML" : ""),
+        formula: "rate = (P + L + ML) ÷ (P + L + ML + A)",
+        tip: att.rate+"% = "+att.attended+" ÷ "+att.held+". "+Edu.ATTENDANCE_POLICY.label+".",
         delay:"0s", to:"/attendance" },
-      { icon:"award", tint:"si-violet", label:"Average Marks", value: mk.avg+"%", sub: "Overall · CGPA "+mk.grade.points.toFixed(1), delay:"0.08s", to:"/marks" },
+      { icon:"award", tint:"si-violet", label:"Average Marks", value: mk.avg+"%", sub: "Overall · CGPA "+Edu.academics.cgpa.toFixed(2)+" / 10", delay:"0.08s", to:"/marks" },
       { icon:"clip", tint:"si-amber", label:"Pending Assignments", value: String(pending.length),
         sub: overdue.length ? `<span class="stat-link" data-act="goto-filter" data-val="overdue">${overdue.length} overdue →</span>` : "Nothing overdue",
         delay:"0.16s", to:"/assignments" },
@@ -836,7 +836,7 @@
             <div class="att-stat"><div class="v" style="color:#60a5fa">${stats.medical||0}</div><div class="l">Medical</div></div>
             <div class="att-stat"><div class="v" style="color:${rateColor}">${stats.rate}%</div><div class="l">Attendance</div></div>
           </div>
-          <div class="muted-note">Attendance % = Present ÷ (Present + Absent) · late classes are not counted · medical leave counts as attended.</div>
+          <div class="muted-note">${esc(Edu.ATTENDANCE_POLICY.formula)}<br/>${esc(Edu.ATTENDANCE_POLICY.label)}</div>
         </div>
         <div class="card">
           <div class="card-head"><div><div class="card-title">Subject Teachers</div><div class="card-sub">Contact your subject teachers</div></div></div>
@@ -885,7 +885,7 @@
 
     return `
       <div class="stat-grid">
-        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">Average Marks</div><div class="stat-value">${mk.avg}%</div><div class="stat-sub">${mk.grade.letter} · ${mk.grade.label}</div></div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">Average Marks</div><div class="stat-value">${mk.avg}%</div><div class="stat-sub">${mk.grade.letter} · ${mk.grade.label} · CGPA ${Edu.academics.cgpa.toFixed(2)} / 10</div></div></div></div>
         <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Best Subject</div><div class="stat-value">${mk.best.sub}</div><div class="stat-sub">${mk.best.p}% · ${Edu.gradeOf(mk.best.p).letter}</div></div></div></div>
         <div class="card stat-card"><div class="stat-icon si-rose"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">Lowest Subject</div><div class="stat-value">${mk.worst.sub}</div><div class="stat-sub">${mk.worst.p}% · ${Edu.gradeOf(mk.worst.p).letter}</div></div></div></div>
       </div>
@@ -1030,7 +1030,7 @@
           <span class="badge ${b[0]}"><i></i>${b[1]}</span>
         </div>
         <div class="fee-actions">
-          ${x.status !== "paid" ? `<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}">Pay now</button>` : `<span class="pill green">Receipt saved</span>`}
+          ${x.status !== "paid" ? `<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}" title="Demo checkout - no real money is charged">Pay now (demo)</button>` : `<span class="pill green">Receipt saved</span>`}
         </div>
       </div>`;
     }).join("");
@@ -1150,7 +1150,7 @@
         </div>
         ${statusBadge(c.status)}
         <div class="cert-actions">
-          ${c.status === "pending" ? `<button class="btn btn-primary btn-sm" data-act="cert-approve" data-id="${c.id}">Approve (Teacher)</button><button class="btn btn-ghost btn-sm" data-act="cert-reject" data-id="${c.id}">Reject</button>` : ``}
+          ${c.status === "pending" ? `<button class="btn btn-primary btn-sm" data-act="cert-approve" data-id="${c.id}" title="Simulated teacher review - no teacher is actually involved">Approve (demo)</button><button class="btn btn-ghost btn-sm" data-act="cert-reject" data-id="${c.id}" title="Simulated teacher review">Reject (demo)</button>` : ``}
         </div>
       </div>`;
     }).join("");
@@ -1203,7 +1203,7 @@
           <div class="note-title">${esc(n.title)}</div>
           <div class="note-meta"><span class="pill ${typeCls(n.type)}">${esc(n.type)}</span><span>${esc(n.size)}</span><span>·</span><span>${Edu.fmtDate(Edu.dateFromKey(n.date))}</span></div>
         </div>
-        <button class="btn btn-ghost btn-sm" data-act="open-note" data-id="${n.id}">Open</button>
+        <button class="btn btn-ghost btn-sm" data-act="open-note" data-id="${n.id}" title="Demo preview - no real file is stored in this build">Open (demo)</button>
       </div>`;
     }).join("");
     return `
@@ -1278,7 +1278,7 @@
       const st = s.sgpa != null ? ["green","Cleared"] : (s.status === "in progress" ? ["amber","In progress"] : ["neutral","Upcoming"]);
       return `<div class="sem-tile ${s.sgpa != null ? "done" : "todo"}">
         <div class="sem-head"><span class="sem-name">Sem ${s.sem}</span><span class="pill ${st[0]}">${st[1]}</span></div>
-        <div class="sem-sgpa">${s.sgpa != null ? s.sgpa.toFixed(2) : "—"}${s.sgpa != null ? '<span class="sem-unit">SGPA</span>' : ""}</div>
+        <div class="sem-sgpa">${s.sgpa != null ? s.sgpa.toFixed(2) : "—"}${s.sgpa != null ? '<span class="sem-unit">SGPA / 10</span>' : ""}</div>
         <div class="muted small">${esc(s.year)} · ${s.credits} credits</div>
       </div>`;
     }).join("");
@@ -1294,7 +1294,7 @@
     }).join("");
     return `
       <div class="card">
-        <div class="card-head"><div><div class="card-title">Semester Marks</div><div class="card-sub">Sem 1 to Sem 8 · 1st year to final year</div></div><span class="badge violet">CGPA ${cgpa.toFixed(2)}</span></div>
+        <div class="card-head"><div><div class="card-title">Semester Marks</div><div class="card-sub">Sem 1 to Sem 8 · 1st year to final year</div></div><span class="badge violet">CGPA ${cgpa.toFixed(2)} / 10</span></div>
         <div class="sem-grid">${semTiles}</div>
       </div>
       <div class="card">
@@ -1371,7 +1371,7 @@
       att.rate < 75 ? { cls:"red", text:"Attendance is " + att.rate + "% - below the 75% exam limit." } : { cls:"green", text:"Attendance is " + att.rate + "% - above the 75% limit." },
       activeBacklogs ? { cls:"amber", text:activeBacklogs + " active backlog(s) block placements." } : { cls:"green", text:"No active backlogs." },
       feeDue ? { cls:"amber", text:"₹" + feeDue.toLocaleString("en-IN") + " in fees is still due." } : { cls:"green", text:"All fees paid." },
-      { cls:"violet", text:"Average marks " + mk.avg + "% · CGPA " + Edu.academics.cgpa.toFixed(2) + " · SGPA " + Edu.academics.sgpa.toFixed(2) }
+      { cls:"violet", text:"Average marks " + mk.avg + "% · CGPA " + Edu.academics.cgpa.toFixed(2) + " / 10 · SGPA " + Edu.academics.sgpa.toFixed(2) + " / 10" }
     ];
     return `
       <div class="assistant-grid">
@@ -1472,7 +1472,7 @@
       <div class="stat-grid">
         <div class="card stat-card"><div class="stat-icon ${examOk ? "si-green" : "si-rose"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="stat-meta"><div class="stat-label">Exam Eligibility</div><div class="stat-value">${examOk ? "Eligible" : "Not yet"}</div><div class="stat-sub">${rep.exam.filter(function(x){ return x.pass; }).length}/${rep.exam.length} criteria met</div></div></div>
         <div class="card stat-card"><div class="stat-icon ${att.rate >= 75 ? "si-green" : "si-amber"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Attendance</div><div class="stat-value">${att.rate}%</div><div class="stat-sub">Minimum required: ${Edu.eligibilityRules.minAttendance}%</div></div></div>
-        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">CGPA · SGPA</div><div class="stat-value">${Edu.academics.cgpa.toFixed(2)} · ${Edu.academics.sgpa.toFixed(2)}</div><div class="stat-sub">${Edu.academics.creditsEarned}/${Edu.academics.creditsTotal} credits earned</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">CGPA · SGPA (scale /10)</div><div class="stat-value">${Edu.academics.cgpa.toFixed(2)} · ${Edu.academics.sgpa.toFixed(2)}</div><div class="stat-sub">${Edu.academics.creditsEarned}/${Edu.academics.creditsTotal} credits earned</div></div></div>
       </div>
       <div class="split-grid">
         <div class="card">
@@ -1781,7 +1781,7 @@
           <div class="sos-title">In an emergency, call first</div>
           <div class="sos-sub">Campus Security +91 80 2216 8100 · Ambulance 108 · Police 100</div>
         </div>
-        <button class="btn sos-btn" data-act="sos">SOS · Get help</button>
+        <button class="btn sos-btn" data-act="sos" title="Simulated SOS - no real incident is reported in this build">SOS · Get help (demo)</button>
       </div>
       <div class="ec-grid">${contacts}</div>
       <div class="split-grid">
@@ -1802,6 +1802,15 @@
   }
 
   /* ---------------- sync center ---------------- */
+  function syncStaleness(last){
+    if(!last) return " · data may be stale";
+    const hrs=(Date.now()-new Date(last).getTime())/36e5;
+    if(isNaN(hrs)) return " · data may be stale";
+    if(hrs < 24) return " · fresh (under 24h)";
+    if(hrs < 168) return " · updated " + Math.round(hrs/24) + "d ago";
+    return " · stale (not synced in " + Math.round(hrs/24) + " days)";
+  }
+
   function renderSync(){
     const pending = Edu.syncInbox.filter(function(x){ return !x.processed; });
     const sourceCards = Edu.syncSources.map(function(s){
@@ -1829,7 +1838,8 @@
           <div class="muted-note">Updates are applied to Assignments, Exam History and Proctorship automatically.</div>
         </div>
         <div class="sync-hero-side">
-          <div class="muted small">${Edu.lastSync ? "Last sync " + new Date(Edu.lastSync).toLocaleString("en-IN") : "Never synced"}</div>
+          <div class="muted small"><strong>Academic sync:</strong> ${Edu.lastSync ? "last run " + new Date(Edu.lastSync).toLocaleString("en-IN") : "never run"}${syncStaleness(Edu.lastSync)} · sources: ${Edu.syncSources.filter(function(s){ return s.connected; }).length}/${Edu.syncSources.length} connected · applied: assignments, exam history, proctorship</div>
+          <div class="muted small" style="margin-top:4px">Separate from “API contacted” in the top bar: that only means read access to the API succeeded, not that academic data was synchronised.</div>
           <button class="btn btn-primary" data-act="run-sync" ${pending.length ? "" : "disabled"}>${pending.length ? "Sync now · " + pending.length + " new" : "All synced"}</button>
         </div>
       </div>

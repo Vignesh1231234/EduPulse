@@ -30,11 +30,38 @@ describe("seed", () => {
 });
 
 describe("attendance stats", () => {
-  it("counts each status and excludes late from the rate denominator", () => {
+  // Canonical policy (see lib/academics.js ATTENDANCE_POLICY):
+  // Late counts as attended. Approved medical leave counts as attended.
+  // Cancelled classes are excluded. Rate = attended / (attended + absent).
+  it("counts each status and applies the canonical attendance policy", () => {
     const s = subjectStats(data.attendance, "Mathematics", NOW);
-    expect(s.present + s.late + s.absent).toBe(s.total);
-    const expected = Math.round((100 * s.present) / (s.present + s.absent));
+    expect(s.present + s.late + s.medical + s.absent).toBe(s.total);
+    expect(s.attended).toBe(s.present + s.late + s.medical);
+    expect(s.held).toBe(s.attended + s.absent);
+    const expected = Math.round((100 * s.attended) / s.held);
     expect(s.rate).toBe(expected);
+  });
+
+  it("excludes cancelled classes from the rate and totals", () => {
+    const s = subjectStats(
+      { Mathematics: { "2026-12-01": "P", "2026-12-02": "C", "2026-12-03": "A" } },
+      "Mathematics",
+      NOW
+    );
+    expect(s.total).toBe(2);
+    expect(s.cancelled).toBe(1);
+    expect(s.rate).toBe(50);
+  });
+
+  it("counts approved medical leave as attended", () => {
+    const s = subjectStats(
+      { Mathematics: { "2026-12-01": "P", "2026-12-02": "ML", "2026-12-03": "A" } },
+      "Mathematics",
+      NOW
+    );
+    expect(s.medical).toBe(1);
+    expect(s.attended).toBe(2);
+    expect(s.rate).toBe(67);
   });
 
   it("totals correctly across subjects", () => {
@@ -44,16 +71,20 @@ describe("attendance stats", () => {
         const s = subjectStats(data.attendance, subject, NOW);
         acc.present += s.present;
         acc.late += s.late;
+        acc.medical += s.medical;
         acc.absent += s.absent;
         acc.total += s.total;
         return acc;
       },
-      { present: 0, late: 0, absent: 0, total: 0 }
+      { present: 0, late: 0, medical: 0, absent: 0, total: 0 }
     );
 
-    expect(overall).toEqual({
+    const attended = sum.present + sum.late + sum.medical;
+    expect(overall).toMatchObject({
       ...sum,
-      rate: Math.round((100 * sum.present) / (sum.present + sum.absent))
+      attended,
+      held: attended + sum.absent,
+      rate: Math.round((100 * attended) / (attended + sum.absent))
     });
   });
 });

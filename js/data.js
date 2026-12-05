@@ -105,29 +105,51 @@ Edu.statusOf = statusOf;
 function setStatus(sub, dk, st){ if(!Edu.att[sub]) Edu.att[sub]={}; Edu.att[sub][dk]=st; Edu.save(); }
 Edu.setStatus = setStatus;
 
+/* Attendance policy (one definition, used by every view):
+ *   Present and Late count as attended.
+ *   Approved medical leave counts as attended (excused).
+ *   Cancelled classes are excluded completely.
+ *   Rate = attended / (attended + absent), rounded.
+ * Subject chips, the dashboard, eligibility and the assistant all read this. */
+Edu.ATTENDANCE_POLICY = {
+  label: "Late classes count as attended · approved medical leave counts as attended · cancelled classes are excluded",
+  formula: "rate = (Present + Late + Medical) ÷ (Present + Late + Medical + Absent)"
+};
+
+function attendedOf(c){ return (c.present||0) + (c.late||0) + (c.medical||0); }
+
 function subjectStats(sub){
   const map = Edu.att[sub] || {};
-  let p=0,l=0,a=0,ml=0,t=0;
+  let p=0,l=0,a=0,ml=0,cx=0,t=0;
   for(const dk in map){
     if(dk > todayKey()) continue;
     const st = map[dk];
+    if(st === "C"){ cx++; continue; }
     if(st!=="P" && st!=="L" && st!=="A" && st!=="ML") continue;
     t++;
     if(st==="P") p++; else if(st==="L") l++; else if(st==="ML") ml++; else a++;
   }
-  const attended = p + ml; // medical leave counts as excused/present
-  const rate = (t>0 && (attended+a)>0) ? Math.round((100*attended)/(attended+a)) : 0;
-  return { present:p, late:l, absent:a, medical:ml, total:t, rate: rate };
+  const counts = { present:p, late:l, absent:a, medical:ml, cancelled:cx, total:t };
+  const attended = attendedOf(counts);
+  const held = attended + a;
+  counts.attended = attended;
+  counts.held = held;
+  counts.rate = held>0 ? Math.round((100*attended)/held) : 0;
+  return counts;
 }
 Edu.getSubjectStats = subjectStats;
 Edu.subjectStats = subjectStats;
 
 Edu.overallAttendance = function(){
-  let p=0,l=0,a=0,ml=0,t=0;
-  Edu.SUBJECTS.forEach(sub=>{ const s = subjectStats(sub); p+=s.present; l+=s.late; a+=s.absent; ml+=(s.medical||0); t+=s.total; });
-  const attended = p + ml;
-  const rate = (t>0 && (attended+a)>0) ? Math.round((100*attended)/(attended+a)) : 0;
-  return { present:p, late:l, absent:a, medical:ml, total:t, rate: rate };
+  let p=0,l=0,a=0,ml=0,cx=0,t=0;
+  Edu.SUBJECTS.forEach(sub=>{ const s = subjectStats(sub); p+=s.present; l+=s.late; a+=s.absent; ml+=(s.medical||0); cx+=(s.cancelled||0); t+=s.total; });
+  const counts = { present:p, late:l, absent:a, medical:ml, cancelled:cx, total:t };
+  const attended = attendedOf(counts);
+  const held = attended + a;
+  counts.attended = attended;
+  counts.held = held;
+  counts.rate = held>0 ? Math.round((100*attended)/held) : 0;
+  return counts;
 };
 
 Edu.attTrend = function(days){
@@ -138,7 +160,7 @@ Edu.attTrend = function(days){
     const d = addDays(now,-i);
     const dk = dateKey(d);
     let p=0,a=0;
-    Edu.SUBJECTS.forEach(sub=>{ const st=(Edu.att[sub]||{})[dk]; if(st==="P" || st==="ML") p++; else if(st==="A") a++; });
+    Edu.SUBJECTS.forEach(sub=>{ const st=(Edu.att[sub]||{})[dk]; if(st==="P" || st==="L" || st==="ML") p++; else if(st==="A") a++; });
     daily.push({ key:dk, label: fmtShort(d), value: (p+a)>0 ? Math.round((100*p)/(p+a)) : 0 });
   }
   // 7-day rolling average so the trend is stable and reconciles with overall attendance

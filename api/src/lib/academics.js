@@ -14,17 +14,34 @@ const RULES = {
   honorsCgpa: 9.0
 };
 
-/* Late classes are not counted in the rate; medical leave counts as attended. */
+/* Attendance policy (one definition, used by every endpoint):
+ *   Present and Late count as attended.
+ *   Approved medical leave counts as attended (excused).
+ *   Cancelled classes are excluded completely.
+ *   Rate = attended / (attended + absent), rounded. */
+const ATTENDANCE_POLICY = {
+  lateCountsAsAttended: true,
+  excusedLeaveCountsAsAttended: true,
+  cancelledClassesExcluded: true,
+  label: "Late classes count as attended · approved medical leave counts as attended · cancelled classes are excluded",
+  formula: "rate = (Present + Late + Medical) ÷ (Present + Late + Medical + Absent)"
+};
+
+function attendedOf(counts) {
+  return (counts.present || 0) + (counts.late || 0) + (counts.medical || 0);
+}
+
 function attendanceRate(counts) {
-  const present = (counts.present || 0) + (counts.medical || 0);
-  const absent = counts.absent || 0;
-  return present + absent > 0 ? Math.round((100 * present) / (present + absent)) : 0;
+  const attended = attendedOf(counts);
+  const held = attended + (counts.absent || 0);
+  return held > 0 ? Math.round((100 * attended) / held) : 0;
 }
 
 function subjectStats(days) {
-  const counts = { present: 0, late: 0, absent: 0, medical: 0, total: 0 };
+  const counts = { present: 0, late: 0, absent: 0, medical: 0, cancelled: 0, total: 0 };
   Object.keys(days || {}).forEach(function (key) {
     const status = days[key];
+    if (status === "C") { counts.cancelled++; return; }
     if (["P", "L", "A", "ML"].indexOf(status) === -1) return;
     counts.total++;
     if (status === "P") counts.present++;
@@ -32,20 +49,25 @@ function subjectStats(days) {
     else if (status === "ML") counts.medical++;
     else counts.absent++;
   });
+  counts.attended = attendedOf(counts);
+  counts.held = counts.attended + counts.absent;
   counts.rate = attendanceRate(counts);
   return counts;
 }
 
 function overallAttendance(attendanceBySubject) {
-  const total = { present: 0, late: 0, absent: 0, medical: 0, total: 0 };
+  const total = { present: 0, late: 0, absent: 0, medical: 0, cancelled: 0, total: 0 };
   Object.keys(attendanceBySubject || {}).forEach(function (subject) {
     const stats = subjectStats(attendanceBySubject[subject]);
     total.present += stats.present;
     total.late += stats.late;
     total.absent += stats.absent;
     total.medical += stats.medical;
+    total.cancelled += stats.cancelled;
     total.total += stats.total;
   });
+  total.attended = attendedOf(total);
+  total.held = total.attended + total.absent;
   total.rate = attendanceRate(total);
   return total;
 }
@@ -102,4 +124,4 @@ function eligibility(input) {
   };
 }
 
-module.exports = { RULES, attendanceRate, subjectStats, overallAttendance, gradePoints, sgpa, cgpa, eligibility };
+module.exports = { RULES, ATTENDANCE_POLICY, attendanceRate, attendedOf, subjectStats, overallAttendance, gradePoints, sgpa, cgpa, eligibility };
