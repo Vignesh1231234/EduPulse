@@ -91,6 +91,22 @@
   }
   function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
 
+  /* ---------------- assignment PDF upload ---------------- */
+  function handlePdfSelected(e){
+    const file = e.target.files && e.target.files[0];
+    const id = Edu.state.uploadAssignmentId;
+    if(!file || !id) return;
+    if(!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){ toast("Please choose a PDF file"); return; }
+    const a = Edu.assignments.find(function(x){ return x.id === id; });
+    if(!a) return;
+    a.submission = { file: file.name, date: Edu.todayKey() };
+    if(a.status === "pending") a.status = "submitted";
+    Edu.save();
+    const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "your teacher";
+    toast("PDF submitted · " + teacher + " notified");
+    setView("assignments");
+  }
+
   /* ---------------- stat card ---------------- */
   function statCard(s){
     const icons = {
@@ -382,11 +398,19 @@
     const filters = [["all","All"],["pending","Pending"],["submitted","Submitted"],["graded","Graded"],["overdue","Overdue"]];
     const rows = list.map(function(a){
       const st = Edu.effectiveStatus(a);
+      const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "Subject teacher";
+      const submission = a.submission ? `
+        <div class="assign-submission">
+          <span class="pill violet">PDF · ${esc(a.submission.file)}</span>
+          <span class="pill green">Teacher notified · ${esc(teacher)}</span>
+          <span class="muted small">Submitted ${Edu.fmtDate(Edu.dateFromKey(a.submission.date))}</span>
+        </div>` : "";
       return `<div class="card assign-row">
         <div class="assign-icon ai-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
-        <div class="assign-main"><div class="assign-title">${esc(a.title)}</div><div class="assign-meta"><span class="subject-tag">${esc(a.subject)}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(a.due))}</span><span>·</span><span>${a.points} pts</span></div></div>
+        <div class="assign-main"><div class="assign-title">${esc(a.title)}</div><div class="assign-meta"><span class="subject-tag">${esc(a.subject)}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(a.due))}</span><span>·</span><span>${a.points} pts</span></div>${submission}</div>
         ${badge(st)}
         <div class="assign-actions">
+          ${st !== "graded" ? `<button class="btn btn-ghost btn-sm" data-act="upload-pdf" data-id="${a.id}">${a.submission ? "Re-upload PDF" : "Upload PDF"}</button>` : ""}
           ${a.status === "pending" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="submitted">Mark Submitted</button>` : ""}
           ${st === "submitted" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="pending">Reopen</button>` : ""}
           ${st === "graded" ? `<span class="grade-pill">${a.grade != null ? a.grade : "—"}/${a.points}</span>` : ""}
@@ -724,6 +748,22 @@
       const a = Edu.assignments.find(function(x){ return x.id === id; });
       if(a){ a.status = status; Edu.save(); toast("Assignment updated"); }
       setView("assignments");
+      return;
+    }
+    if(act === "upload-pdf"){
+      Edu.state.uploadAssignmentId = id;
+      let input = document.getElementById("pdfInput");
+      if(!input){
+        input = document.createElement("input");
+        input.type = "file";
+        input.accept = "application/pdf,.pdf";
+        input.id = "pdfInput";
+        input.style.display = "none";
+        document.body.appendChild(input);
+        input.addEventListener("change", handlePdfSelected);
+      }
+      input.value = "";
+      input.click();
       return;
     }
     if(act === "task"){
