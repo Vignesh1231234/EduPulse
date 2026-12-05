@@ -365,16 +365,18 @@
             <div><div class="login-title">EduPulse</div><div class="login-sub">Student Portal</div></div>
           </div>
           <h2 class="login-heading">Welcome back</h2>
-          <p class="muted small">Sign in with your USN and date of birth.</p>
+          <p class="login-lede">Sign in with your USN and date of birth.</p>
           <form id="loginForm" class="form-grid" style="margin-top:18px">
             <div class="field"><label>USN</label><input name="usn" required placeholder="e.g. 1NH23CS294" autocomplete="username" maxlength="14"/></div>
             <div class="field"><label>Date of Birth</label><input name="dob" type="text" inputmode="numeric" placeholder="YYYY-MM-DD · e.g. 2005-04-18" autocomplete="bday" maxlength="10" required /></div>
             <div class="field"><label>Sign in as</label><select name="role"><option value="student">Student</option><option value="teacher">Teacher (demo)</option></select></div>
             <div id="loginCountHint" class="login-hint"></div>
             <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+            <button class="btn btn-demo btn-block" type="button" id="demoLogin">⚡ Try Demo · sample dashboard</button>
             <div id="loginError" class="login-error"></div>
           </form>
-          <div class="muted-note" style="margin-top:14px">Demo login: it runs locally in your browser. Each USN keeps its own login count on this device.</div>
+          <div class="login-demo-note">Demo account: USN <b>1NH23CS294</b> · DOB <b>2005-04-18</b></div>
+          <div class="login-help">Runs locally in your browser · each USN keeps its own login count on this device.</div>
         </div>
       </div>`;
     const form = el.querySelector("#loginForm");
@@ -387,6 +389,17 @@
     }
     usnInput.addEventListener("input", refreshHint);
     refreshHint();
+    el.querySelector("#demoLogin").addEventListener("click", function(){
+      const usn = "1NH23CS294";
+      Edu.logins = Edu.logins || {};
+      const count = ((Edu.logins[usn] && Edu.logins[usn].count) || 0) + 1;
+      Edu.logins[usn] = { count: count, last: new Date().toISOString() };
+      Edu.session = { usn: usn, dob: "2005-04-18", role: "student", demo: true, at: new Date().toISOString() };
+      Edu.save();
+      el.remove();
+      toast("Demo session started · sample data loaded");
+      route();
+    });
     form.addEventListener("submit", function(e){
       e.preventDefault();
       const usn = usnInput.value.trim().toUpperCase();
