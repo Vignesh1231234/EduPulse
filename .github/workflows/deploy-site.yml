@@ -1,0 +1,38 @@
+name: Deploy site to Azure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage site files
+        run: |
+          mkdir -p site/css site/js
+          cp index.html site/
+          cp css/styles.css site/css/
+          cp js/data.js js/charts.js js/app.js site/js/
+
+      - name: Upload to Azure Storage ($web)
+        env:
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+        run: |
+          az storage blob upload-batch \
+            --destination '$web' \
+            --source site \
+            --overwrite \
+            --only-show-errors
+          echo "Deployed to https://edupulsevignesh.z29.web.core.windows.net/"
