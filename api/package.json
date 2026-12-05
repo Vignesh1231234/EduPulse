@@ -1,0 +1,22 @@
+{
+  "name": "edupulse-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only Azure Functions API for the EduPulse student dashboard",
+  "main": "src/functions/*.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "func start",
+    "seed": "node scripts/seed-tables.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@azure/data-tables": "^13.3.2",
+    "@azure/functions": "^4.17.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

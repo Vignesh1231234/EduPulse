@@ -1,0 +1,42 @@
+# Copy this file to .github/workflows/azure-functions-api.yml in the EduPulse
+# repository once the Function App exists and the publish profile is stored as
+# the AZURE_FUNCTIONAPP_PUBLISH_PROFILE secret.
+#
+# Get the profile: Azure portal -> Function App -> Overview -> "Get publish
+# profile" (downloads a file). Paste its contents into the repository secret.
+
+name: Deploy EduPulse API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+
+      - name: Run tests
+        working-directory: api
+        run: npm test
+
+      - name: Deploy to Azure Functions
+        uses: Azure/functions-action@v1
+        with:
+          app-name: edupulse-api-vignesh
+          package: api
+          publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
