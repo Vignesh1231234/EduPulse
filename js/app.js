@@ -181,6 +181,26 @@
     return null;
   }
 
+  /* ---------------- global search ---------------- */
+  function searchAll(q){
+    const query = String(q || "").toLowerCase().trim();
+    if(!query) return [];
+    const out = [];
+    const push = function(type, label, to){
+      if(String(label).toLowerCase().includes(query)) out.push({ type: type, label: label, to: to });
+    };
+    NAV_ITEMS.forEach(function(n){ push("Page", n.label, n.path); });
+    Edu.SUBJECTS.forEach(function(s){ push("Subject", s + " · notes & attendance", "/notes"); });
+    Edu.notes.forEach(function(n){ push("Note", n.title, "/notes"); });
+    Edu.assignments.forEach(function(a){ push("Assignment", a.title, "/assignments"); });
+    Edu.SUBJECTS.forEach(function(s){ push("Faculty", Edu.TEACHERS[s].name + " · " + s, "/appointments"); });
+    Edu.books.forEach(function(b){ push("Book", b.title + " · ₹" + b.price, "/market"); });
+    Edu.resources.forEach(function(r){ push("Resource", r.title, "/resources"); });
+    Edu.documents.forEach(function(d){ push("Document", d.name, "/documents"); });
+    Edu.collegeDocs.forEach(function(d){ push("College doc", d.title, "/assistant"); });
+    return out.slice(0, 8);
+  }
+
   function chatAnswer(q){
     const firstPerson = /\b(my|me|i|i'm|am|mine|myself)\b/i.test(q);
     const p = personalAnswer(q.toLowerCase());
@@ -2156,6 +2176,7 @@
       return;
     }
     if(act === "nav"){
+      closeSearch();
       closeSidebar();
       location.hash = "#" + to;
       return;
@@ -2413,6 +2434,48 @@
   logoutItem.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="nav-label">Log out</span>`;
   logoutItem.addEventListener("click", logout);
   sideUser.parentNode.insertBefore(logoutItem, sideUser.nextSibling);
+
+  const searchToggle = document.getElementById("searchToggle");
+  const searchBox = document.getElementById("searchBox");
+  const searchInput = document.getElementById("globalSearch");
+  const searchResults = document.getElementById("searchResults");
+
+  function renderSearchResults(){
+    const q = searchInput.value;
+    const results = searchAll(q);
+    searchResults.innerHTML = results.length
+      ? results.map(function(r){
+          return `<button class="search-result" data-act="nav" data-to="${esc(r.to)}"><span class="search-type">${esc(r.type)}</span><span class="search-label">${esc(r.label)}</span></button>`;
+        }).join("")
+      : (q.trim() ? '<div class="search-empty">No matches</div>' : "");
+  }
+
+  function closeSearch(){
+    searchBox.hidden = true;
+    searchToggle.setAttribute("aria-expanded", "false");
+    searchInput.value = "";
+    searchResults.innerHTML = "";
+  }
+
+  searchToggle.addEventListener("click", function(){
+    if(searchBox.hidden){
+      searchBox.hidden = false;
+      searchToggle.setAttribute("aria-expanded", "true");
+      searchInput.focus();
+      renderSearchResults();
+    } else {
+      closeSearch();
+    }
+  });
+  searchInput.addEventListener("input", renderSearchResults);
+  searchInput.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeSearch(); searchToggle.focus(); } });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+      e.preventDefault();
+      if(searchBox.hidden) searchToggle.click();
+      else searchInput.focus();
+    }
+  });
 
   document.getElementById("menuBtn").addEventListener("click", function(){
     const sb = document.getElementById("sidebar");
