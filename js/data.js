@@ -282,6 +282,25 @@ Edu.exams = [
   { id:"ex8", name:"Makeup Exam", subject:"Mathematics", date: Edu.keyFromNow(-100), score:"62 / 100", grade:"C+", result:"Passed" }
 ];
 
+/* ---------------- semester marks ---------------- */
+Edu.semesters = [
+  { sem:1, year:"1st Year", sgpa:7.92, credits:19, status:"cleared" },
+  { sem:2, year:"1st Year", sgpa:8.18, credits:19, status:"cleared" },
+  { sem:3, year:"2nd Year", sgpa:8.06, credits:19, status:"cleared" },
+  { sem:4, year:"2nd Year", sgpa:8.43, credits:19, status:"cleared" },
+  { sem:5, year:"3rd Year", sgpa:8.61, credits:20, status:"cleared" },
+  { sem:6, year:"3rd Year", sgpa:null, credits:0, status:"in progress" },
+  { sem:7, year:"4th Year", sgpa:null, credits:0, status:"upcoming" },
+  { sem:8, year:"4th Year", sgpa:null, credits:0, status:"upcoming" }
+];
+
+Edu.cgpaFromSemesters = function(){
+  const done = Edu.semesters.filter(function(s){ return s.sgpa != null; });
+  const cr = done.reduce(function(n,s){ return n + s.credits; }, 0);
+  const pts = done.reduce(function(n,s){ return n + s.sgpa * s.credits; }, 0);
+  return cr ? Math.round((pts / cr) * 100) / 100 : 0;
+};
+
 /* ---------------- proctorship timetable ---------------- */
 Edu.proctorship = [
   { id:"pr1", date: Edu.keyFromNow(3), time:"09:30 AM – 12:30 PM", room:"Room B-204", exam:"Semester 6 Midterms · Physics", duty:"Invigilator" },
@@ -446,7 +465,7 @@ Edu.collegeDocs = [
 /* ---------------- faculty appointments ---------------- */
 Edu.slots = ["09:00 AM", "10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM", "04:00 PM"];
 Edu.appointments = [
-  { id:"apt1", faculty:"Dr. Priya Nair", subject:"Mathematics", date: Edu.keyFromNow(2), slot:"10:00 AM", purpose:"Academic advising", mode:"In person", requester:"Aarav Sharma (Student)", status:"confirmed" },
+  { id:"apt1", faculty:"Dr. Priya Nair", subject:"Mathematics", date: Edu.keyFromNow(2), slot:"10:00 AM", purpose:"Academic advising", mode:"In person", requester:"Parents of Aarav Sharma", status:"confirmed" },
   { id:"apt2", faculty:"Prof. Anil Kumar", subject:"Computer Science", date: Edu.keyFromNow(5), slot:"03:00 PM", purpose:"Project guidance", mode:"Online", requester:"Parents of Aarav Sharma", status:"pending" }
 ];
 

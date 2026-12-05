@@ -22,7 +22,7 @@
     market: { title: "Campus Market", sub: "Buy and sell books with your classmates." },
     grievance: { title: "Grievances", sub: "Anonymous complaints with automatic category and urgency analysis." },
     documents: { title: "Document Hub", sub: "Certificates, NOCs and official documents in one place." },
-    appointments: { title: "Faculty Appointments", sub: "Book a meeting with a faculty member as a student or parent." },
+    appointments: { title: "Faculty Appointments", sub: "Parents can book meetings with faculty members." },
     lostfound: { title: "Lost & Found", sub: "Report lost items or return things you found on campus." },
     emergency: { title: "Emergency Assistance", sub: "Campus emergency contacts and instant SOS reporting." },
     sync: { title: "Sync Center", sub: "Deadlines, timetables and exam schedules extracted from college sources." },
@@ -1143,6 +1143,15 @@
   /* ---------------- exam history ---------------- */
   function renderExams(){
     const exams = Edu.exams.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
+    const cgpa = Edu.cgpaFromSemesters();
+    const semTiles = Edu.semesters.map(function(s){
+      const st = s.sgpa != null ? ["green","Cleared"] : (s.status === "in progress" ? ["amber","In progress"] : ["neutral","Upcoming"]);
+      return `<div class="sem-tile ${s.sgpa != null ? "done" : "todo"}">
+        <div class="sem-head"><span class="sem-name">Sem ${s.sem}</span><span class="pill ${st[0]}">${st[1]}</span></div>
+        <div class="sem-sgpa">${s.sgpa != null ? s.sgpa.toFixed(2) : "—"}${s.sgpa != null ? '<span class="sem-unit">SGPA</span>' : ""}</div>
+        <div class="muted small">${esc(s.year)} · ${s.credits} credits</div>
+      </div>`;
+    }).join("");
     const rows = exams.map(function(e){
       const g = Edu.gradeOf(parseInt(String(e.score).split("/")[0], 10) / Math.max(1, parseInt(String(e.score).split("/")[1], 10) || 100) * 100);
       return `<tr>
@@ -1154,6 +1163,10 @@
       </tr>`;
     }).join("");
     return `
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Semester Marks</div><div class="card-sub">Sem 1 to Sem 8 · 1st year to final year</div></div><span class="badge violet">CGPA ${cgpa.toFixed(2)}</span></div>
+        <div class="sem-grid">${semTiles}</div>
+      </div>
       <div class="card">
         <div class="card-head"><div><div class="card-title">Exam History</div><div class="card-sub">All exams from your academic record</div></div><span class="badge violet">${exams.length} exams</span></div>
         <div class="table-wrap"><table class="data-table">
@@ -1565,11 +1578,11 @@
     }).join("");
     return `
       <div class="card form-card">
-        <div class="card-head"><div><div class="card-title">Book an Appointment</div><div class="card-sub">Students and parents can request a meeting with faculty.</div></div></div>
+        <div class="card-head"><div><div class="card-title">Book an Appointment</div><div class="card-sub">Parents can request a meeting with faculty.</div></div></div>
         <form id="form-appointment" class="form-grid" data-type="appointment">
           <div class="form-grid-2">
             <div class="field"><label>Faculty</label><select name="faculty">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(Edu.TEACHERS[s].name)}|${esc(s)}">${esc(Edu.TEACHERS[s].name)} (${esc(s)})</option>`; }).join("")}</select></div>
-            <div class="field"><label>Requested by</label><select name="requester"><option value="Aarav Sharma (Student)">Student · Aarav Sharma</option><option value="Parents of Aarav Sharma">Parent</option></select></div>
+            <div class="field"><label>Requested by</label><select name="requester"><option>Parents of Aarav Sharma</option></select></div>
             <div class="field"><label>Purpose</label><select name="purpose"><option>Academic advising</option><option>Project guidance</option><option>Attendance / marks discussion</option><option>Counselling</option><option>Parent-teacher meeting</option></select></div>
             <div class="field"><label>Mode</label><select name="mode"><option>In person</option><option>Online</option></select></div>
             <div class="field"><label>Date</label><input name="date" type="date" required min="${Edu.todayKey()}"/></div>

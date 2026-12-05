@@ -658,3 +658,14 @@ a{text-decoration:none; color:inherit}
 .seat-room{font-family:'Sora'; font-size:19px; font-weight:800; letter-spacing:-.3px;}
 
 @media (max-width:720px){ .syll-grid{grid-template-columns:1fr} .sync-hero-side{align-items:flex-start} }
+
+/* ============ Semester marks ============ */
+.sem-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;}
+.sem-tile{border-radius:16px; padding:14px 15px; background:rgba(255,255,255,.03); border:1px solid var(--border); display:flex; flex-direction:column; gap:7px; transition:border-color .2s ease, transform .2s ease;}
+.sem-tile.done:hover{border-color:rgba(139,92,246,.4); transform:translateY(-2px)}
+.sem-tile.todo{opacity:.6}
+.sem-head{display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;}
+.sem-name{font-family:'Sora'; font-size:13px; font-weight:700;}
+.sem-sgpa{font-family:'Sora'; font-size:24px; font-weight:800; letter-spacing:-.5px; display:flex; align-items:baseline; gap:5px;}
+.sem-unit{font-size:9.5px; color:var(--muted); font-weight:700; letter-spacing:1px;}
+.sem-tile.done .sem-sgpa{background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent;}
