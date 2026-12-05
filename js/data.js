@@ -133,15 +133,20 @@ Edu.overallAttendance = function(){
 Edu.attTrend = function(days){
   days = days || 30;
   const now = new Date();
-  const out = [];
+  const daily = [];
   for(let i=days-1;i>=0;i--){
     const d = addDays(now,-i);
     const dk = dateKey(d);
     let p=0,a=0;
     Edu.SUBJECTS.forEach(sub=>{ const st=(Edu.att[sub]||{})[dk]; if(st==="P" || st==="ML") p++; else if(st==="A") a++; });
-    out.push({ key:dk, label: fmtShort(d), value: (p+a)>0 ? Math.round((100*p)/(p+a)) : 0 });
+    daily.push({ key:dk, label: fmtShort(d), value: (p+a)>0 ? Math.round((100*p)/(p+a)) : 0 });
   }
-  return out;
+  // 7-day rolling average so the trend is stable and reconciles with overall attendance
+  return daily.map(function(point, i){
+    const windowSlice = daily.slice(Math.max(0, i-6), i+1);
+    const avg = Math.round(windowSlice.reduce(function(sum, x){ return sum + x.value; }, 0) / windowSlice.length);
+    return { key: point.key, label: point.label, daily: point.value, value: avg };
+  });
 };
 
 /* ---------------- marks ---------------- */

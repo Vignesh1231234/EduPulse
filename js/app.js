@@ -681,7 +681,7 @@
       <div class="dash-grid">
         <div class="card">
           <div class="card-head">
-            <div><div class="card-title">Attendance Trend</div><div class="card-sub">Daily attendance · last 30 days</div></div>
+            <div><div class="card-title">Attendance Trend</div><div class="card-sub">7-day rolling average · last 30 days</div></div>
             <span class="badge green"><i></i>${att.rate}% avg</span>
           </div>
           <div id="dashTrend"></div>
