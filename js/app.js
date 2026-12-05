@@ -8,7 +8,12 @@
     projects: { title: "Projects", sub: "Collaborate and track your work." },
     fees: { title: "Fees", sub: "View and pay your college fees securely." },
     help: { title: "Help Centre", sub: "Raise concerns and get support from your teachers." },
-    medical: { title: "Medical Certificates", sub: "Upload medical certificates for teacher approval." }
+    medical: { title: "Medical Certificates", sub: "Upload medical certificates for teacher approval." },
+    notes: { title: "Notes", sub: "Subject notes shared by your teachers." },
+    activity: { title: "Activity Points", sub: "Upload activities and track your points out of 100." },
+    exams: { title: "Exam History", sub: "Every exam result in one place." },
+    proctorship: { title: "Proctorship Timetable", sub: "Your exam invigilation duties." },
+    holidays: { title: "Holiday List", sub: "College holidays and festivals." }
   };
 
   const NAV_ITEMS = [
@@ -17,12 +22,177 @@
     { path: "/marks", label: "Marks", icon: "M12 2l8.5 4.5L12 11 3.5 6.5 12 2zM5 12v6c0 2.5 2.5 4 7 4s7-1.5 7-4v-6" },
     { path: "/assignments", label: "Assignments", icon: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2v4M16 2v4" },
     { path: "/projects", label: "Projects", icon: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5" },
+    { path: "/notes", label: "Notes", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M8 7h8M8 11h6" },
+    { path: "/activity", label: "Activity Points", icon: "M12 2a7 7 0 0 1 7 7c0 3-2 5-3 7H8c-1-2-3-4-3-7a7 7 0 0 1 7-7zM8 19h8M9 22h6" },
+    { path: "/exams", label: "Exam History", icon: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" },
+    { path: "/proctorship", label: "Proctorship Timetable", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16h6" },
+    { path: "/holidays", label: "Holiday List", icon: "M12 3v18M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" },
     { path: "/fees", label: "Fees", icon: "M3 7h18M3 11h18M5 7l2 10h10l2-10M9 15h6" },
     { path: "/medical", label: "Medical Certificates", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15h6M12 12v6" },
     { path: "/help", label: "Help Centre", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zm0-6v-1a3 3 0 0 0 2-5 2 2 0 1 0-4 0M12 17h.01" }
   ];
 
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+
+  function teacherOf(subject){ return Edu.TEACHERS[subject] ? Edu.TEACHERS[subject].name : "Student Office"; }
+
+  function notify(title, msg, view){
+    Edu.notifications.unshift({ id:"no"+Date.now(), title:title, msg:msg, time:Edu.todayKey(), read:false, view:view || "" });
+    Edu.save();
+    updateBell();
+    try{
+      if(window.Notification && Notification.permission === "granted"){
+        new Notification("EduPulse · " + title, { body: msg });
+      }
+    }catch(e){}
+  }
+
+  function updateBell(){
+    const dot = document.querySelector("#bellBtn .bell-dot");
+    if(!dot) return;
+    const unread = Edu.notifications.filter(function(n){ return !n.read; }).length;
+    dot.style.display = unread ? "block" : "none";
+  }
+
+  /* ---------------- login ---------------- */
+  function isLoggedIn(){ return !!(Edu.session && Edu.session.usn); }
+
+  function showLogin(){
+    let el = document.getElementById("loginScreen");
+    if(!el){ el = document.createElement("div"); el.id = "loginScreen"; document.body.appendChild(el); }
+    el.innerHTML = `
+      <div class="login-wrap">
+        <div class="login-card card">
+          <div class="login-brand">
+            <div class="brand-mark">EP</div>
+            <div><div class="login-title">EduPulse</div><div class="login-sub">Student Portal</div></div>
+          </div>
+          <h2 class="login-heading">Welcome back</h2>
+          <p class="muted small">Sign in with your USN and date of birth.</p>
+          <form id="loginForm" class="form-grid" style="margin-top:18px">
+            <div class="field"><label>USN</label><input name="usn" required placeholder="e.g. 1NH23CS294" autocomplete="username" maxlength="14"/></div>
+            <div class="field"><label>Date of Birth</label><input name="dob" type="date" required /></div>
+            <div id="loginCountHint" class="login-hint"></div>
+            <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+            <div id="loginError" class="login-error"></div>
+          </form>
+          <div class="muted-note" style="margin-top:14px">Demo login: it runs locally in your browser. Each USN keeps its own login count on this device.</div>
+        </div>
+      </div>`;
+    const form = el.querySelector("#loginForm");
+    const usnInput = form.querySelector('[name="usn"]');
+    const hint = el.querySelector("#loginCountHint");
+    function refreshHint(){
+      const usn = usnInput.value.trim().toUpperCase();
+      const rec = (Edu.logins || {})[usn];
+      hint.textContent = rec ? "This USN has signed in " + rec.count + " time(s) on this device." : "";
+    }
+    usnInput.addEventListener("input", refreshHint);
+    refreshHint();
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+      const usn = usnInput.value.trim().toUpperCase();
+      const dob = form.querySelector('[name="dob"]').value;
+      const err = el.querySelector("#loginError");
+      err.textContent = "";
+      if(!/^[A-Z0-9]{6,14}$/.test(usn)){ err.textContent = "Enter a valid USN (6–14 letters or digits)."; return; }
+      const dobDate = dob ? new Date(dob) : null;
+      if(!dobDate || isNaN(dobDate.getTime()) || dobDate >= new Date()){ err.textContent = "Enter a valid date of birth."; return; }
+      const age = (Date.now() - dobDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+      if(age < 10 || age > 100){ err.textContent = "Please check your date of birth."; return; }
+      Edu.logins = Edu.logins || {};
+      const count = ((Edu.logins[usn] && Edu.logins[usn].count) || 0) + 1;
+      Edu.logins[usn] = { count: count, last: new Date().toISOString() };
+      Edu.session = { usn: usn, dob: dob, at: new Date().toISOString() };
+      Edu.save();
+      el.remove();
+      toast("Welcome, " + usn + " · sign-in #" + count);
+      route();
+    });
+    usnInput.focus();
+  }
+
+  function logout(){
+    Edu.session = null;
+    Edu.save();
+    closeModal();
+    document.getElementById("view").innerHTML = "";
+    location.hash = "#/";
+    showLogin();
+  }
+
+  /* ---------------- notifications / profile modals ---------------- */
+  function showModal(html){
+    const root = document.getElementById("modalRoot");
+    root.innerHTML = `<div class="modal-overlay" data-act="close-modal"><div class="modal"><div class="modal-inner">${html}</div></div></div>`;
+    root.querySelector(".modal").addEventListener("click", function(ev){ ev.stopPropagation(); });
+  }
+
+  function openNotifications(){
+    const items = Edu.notifications.slice().sort(function(a,b){ return (b.time||"").localeCompare(a.time||""); });
+    const rows = items.map(function(n){
+      return `<button class="notif-row ${n.read ? "" : "unread"}" data-act="open-notif" data-id="${n.id}" ${n.view ? `data-to="/${n.view}"` : ""}>
+        <span class="notif-dot"></span>
+        <span class="notif-main">
+          <span class="notif-title">${esc(n.title)}</span>
+          <span class="notif-msg">${esc(n.msg)}</span>
+          <span class="notif-time">${Edu.fmtDate(Edu.dateFromKey(n.time))}</span>
+        </span>
+      </button>`;
+    }).join("");
+    const perm = (window.Notification && Notification.permission) || "unsupported";
+    showModal(`
+      <div class="modal-title">Notifications</div>
+      <div class="modal-sub">${items.filter(function(n){ return !n.read; }).length} unread · ${items.length} total</div>
+      <div class="notif-list">${rows || '<div class="empty">No notifications yet.</div>'}</div>
+      <div class="modal-foot" style="justify-content:space-between">
+        <button class="btn btn-ghost btn-sm" data-act="read-all-notifs">Mark all read</button>
+        ${perm === "granted"
+          ? `<span class="pill green">Browser notifications on</span>`
+          : perm === "denied"
+            ? `<span class="pill red">Browser notifications blocked</span>`
+            : `<button class="btn btn-primary btn-sm" data-act="enable-notifs">Enable notifications</button>`}
+      </div>`);
+  }
+
+  function openProfile(){
+    const att = Edu.overallAttendance();
+    const mk = Edu.overallMarks();
+    const approvedPts = Edu.activityPoints.filter(function(a){ return a.status === "approved"; }).reduce(function(s,a){ return s + a.points; }, 0);
+    const backlogCounts = { active:0, pending:0, cleared:0 };
+    Edu.backlogs.forEach(function(b){ backlogCounts[b.status] = (backlogCounts[b.status]||0) + 1; });
+    const dueFees = Edu.fees.filter(function(f){ return f.status !== "paid"; }).reduce(function(s,f){ return s + f.amount; }, 0);
+    const loginRec = (Edu.logins || {})[Edu.session ? Edu.session.usn : ""];
+    const u = Edu.user;
+    const row = function(label, value){ return `<div class="profile-row"><span class="muted">${label}</span><b>${esc(value)}</b></div>`; };
+    showModal(`
+      <div class="profile-head">
+        <div class="avatar profile-avatar">AS</div>
+        <div><div class="modal-title">${esc(u.name)}</div><div class="modal-sub">${esc(u.branch)} · ${esc(u.semester)} · ${esc(u.cls)}</div></div>
+      </div>
+      <div class="profile-grid">
+        <div class="profile-block">
+          ${row("USN", (Edu.session && Edu.session.usn) || u.usn)}
+          ${row("Roll No", u.roll)}
+          ${row("Date of Birth", u.dob ? Edu.fmtDate(Edu.dateFromKey(u.dob)) : "—")}
+          ${row("Email", u.email)}
+          ${row("Phone", u.phone)}
+          ${row("Mentor", u.mentor)}
+        </div>
+        <div class="profile-block">
+          <div class="profile-stat"><span>Attendance</span><b>${att.rate}%</b></div>
+          <div class="profile-stat"><span>Average marks</span><b>${mk.avg}% · ${mk.grade.letter}</b></div>
+          <div class="profile-stat"><span>Activity points</span><b>${approvedPts} / ${Edu.activityMax}</b></div>
+          <div class="profile-stat"><span>Backlogs</span><b>${backlogCounts.active} active · ${backlogCounts.pending} pending · ${backlogCounts.cleared} cleared</b></div>
+          <div class="profile-stat"><span>Fees due</span><b>₹${dueFees.toLocaleString("en-IN")}</b></div>
+          <div class="profile-stat"><span>Sign-ins on this device</span><b>${loginRec ? loginRec.count : 1}</b></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-act="logout">Log out</button>
+        <button class="btn btn-primary" data-act="close-modal">Done</button>
+      </div>`);
+  }
 
   /* ---------------- toasts ---------------- */
   function toast(msg){
@@ -103,6 +273,7 @@
     if(a.status === "pending") a.status = "submitted";
     Edu.save();
     const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "your teacher";
+    notify("Assignment PDF submitted", a.title + " · sent to " + teacher, "assignments");
     toast("PDF submitted · " + teacher + " notified");
     setView("assignments");
   }
@@ -241,19 +412,10 @@
     const rateColor = stats.rate>=75 ? "#10b981" : (stats.rate>=55 ? "#f59e0b" : "#f43f5e");
     const donutColor = rateColor;
     const selInfo = sel ? `<div class="mark-date">${Edu.fmtDate(Edu.dateFromKey(sel))} <span class="muted">· ${Edu.dayName(Edu.dateFromKey(sel))}</span></div>` : `<div class="mark-date muted">Pick a date from the calendar</div>`;
-    const markPanel = sel ? `
+    const markPanel = `
       <div class="card mark-panel">
         <div class="mark-panel-info">${selInfo}</div>
-        <div class="status-btns">
-          ${["P","L","A"].map(function(st){
-            const labels = { P:"Present", L:"Late", A:"Absent" };
-            return `<button class="status-btn ${selStatus===st ? "sel-"+st : ""}" data-act="mark" data-sub="${esc(sub)}" data-date="${sel}" data-status="${st}"><span class="status-dot"></span>${labels[st]}</button>`;
-          }).join("")}
-        </div>
-      </div>` : `
-      <div class="card mark-panel">
-        <div class="mark-panel-info">${selInfo}</div>
-        <div class="muted small">Select a date from the calendar to mark attendance</div>
+        <div class="muted small">🔒 Attendance can only be marked by teachers. Contact ${esc(teacherOf(sub))} for corrections, or raise a concern in the Help Centre.</div>
       </div>`;
 
     const breakdown = [
@@ -384,9 +546,21 @@
         <div id="marksBars"></div>
       </div>
       <div class="marks-grid">${subjectCards}</div>
-      <div class="card spread">
-        <div><div class="card-title">Keep Going!</div><div class="card-sub">Add more exam scores to refine your predictions.</div></div>
-        <button class="btn btn-primary" data-act="open-modal" data-type="marks">+ Add Marks</button>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Backlogs</div><div class="card-sub">Active papers, results awaited and cleared</div></div><span class="badge neutral">${Edu.backlogs.length} total</span></div>
+        <div class="att-stats-grid">
+          ${[["active","Active","#fb7185"],["pending","Pending","#fbbf24"],["cleared","Cleared","#34d399"]].map(function(k){
+            const count = Edu.backlogs.filter(function(b){ return b.status === k[0]; }).length;
+            return `<div class="att-stat"><div class="v" style="color:${k[2]}">${count}</div><div class="l">${k[1]}</div></div>`;
+          }).join("")}
+        </div>
+        <div class="teacher-list" style="margin-top:14px">
+          ${Edu.backlogs.map(function(b){
+            const m = { active:["red","Active"], pending:["amber","Pending"], cleared:["green","Cleared"] };
+            const s = m[b.status] || ["neutral", b.status];
+            return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">${esc(b.subject)} <span class="muted small">· ${esc(b.code)}</span></div><div class="teacher-name">${esc(b.exam)}</div></div><span class="pill ${s[0]}">${s[1]}</span></div>`;
+          }).join("")}
+        </div>
       </div>
     `;
   }
@@ -394,8 +568,13 @@
   /* ---------------- assignments ---------------- */
   function renderAssignments(){
     const f = Edu.state.assignFilter || "all";
-    const list = Edu.assignments.filter(function(a){ const st = Edu.effectiveStatus(a); return f === "all" ? true : st === f; }).sort(function(a,b){ return a.due.localeCompare(b.due); });
-    const filters = [["all","All"],["pending","Pending"],["submitted","Submitted"],["graded","Graded"],["overdue","Overdue"]];
+    const list = Edu.assignments.filter(function(a){
+      const st = Edu.effectiveStatus(a);
+      if(f === "all") return true;
+      if(f === "approved" || f === "rejected") return a.review === f;
+      return st === f;
+    }).sort(function(a,b){ return a.due.localeCompare(b.due); });
+    const filters = [["all","All"],["pending","Pending"],["submitted","Submitted"],["graded","Graded"],["overdue","Overdue"],["approved","Approved"],["rejected","Rejected"]];
     const rows = list.map(function(a){
       const st = Edu.effectiveStatus(a);
       const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "Subject teacher";
@@ -405,15 +584,23 @@
           <span class="pill green">Teacher notified · ${esc(teacher)}</span>
           <span class="muted small">Submitted ${Edu.fmtDate(Edu.dateFromKey(a.submission.date))}</span>
         </div>` : "";
+      const review = a.review && a.review !== "pending"
+        ? `<span class="badge ${a.review === "approved" ? "green" : "red"}"><i></i>${a.review === "approved" ? "Approved" : "Rejected"}</span>`
+        : `<span class="badge neutral"><i></i>Awaiting review</span>`;
+      const feedback = a.feedback ? `<div class="assign-feedback">💬 ${esc(a.feedback)}</div>` : "";
+      const gradeInfo = st === "graded" && a.grade != null
+        ? `<span class="grade-pill">${a.grade}/${a.points} · ${Edu.gradeOf((a.grade/a.points)*100).letter}</span>`
+        : "";
       return `<div class="card assign-row">
         <div class="assign-icon ai-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
-        <div class="assign-main"><div class="assign-title">${esc(a.title)}</div><div class="assign-meta"><span class="subject-tag">${esc(a.subject)}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(a.due))}</span><span>·</span><span>${a.points} pts</span></div>${submission}</div>
+        <div class="assign-main"><div class="assign-title">${esc(a.title)}</div><div class="assign-meta"><span class="subject-tag">${esc(a.subject)}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(a.due))}</span><span>·</span><span>${a.points} pts</span></div>${feedback}${submission}</div>
         ${badge(st)}
+        ${review}
         <div class="assign-actions">
           ${st !== "graded" ? `<button class="btn btn-ghost btn-sm" data-act="upload-pdf" data-id="${a.id}">${a.submission ? "Re-upload PDF" : "Upload PDF"}</button>` : ""}
           ${a.status === "pending" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="submitted">Mark Submitted</button>` : ""}
           ${st === "submitted" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="pending">Reopen</button>` : ""}
-          ${st === "graded" ? `<span class="grade-pill">${a.grade != null ? a.grade : "—"}/${a.points}</span>` : ""}
+          ${gradeInfo}
         </div>
       </div>`;
     }).join("");
@@ -647,6 +834,158 @@
     `;
   }
 
+  /* ---------------- notes ---------------- */
+  function renderNotes(){
+    const sub = Edu.state.notesSubject || Edu.SUBJECTS[0];
+    const list = Edu.notes.filter(function(n){ return n.subject === sub; });
+    const typeCls = function(t){ return t === "PDF" ? "red" : (t === "PPTX" ? "amber" : "blue"); };
+    const cards = list.map(function(n){
+      return `<div class="card note-card">
+        <div class="note-icon">${esc((n.type || "FILE").slice(0, 4))}</div>
+        <div class="note-main">
+          <div class="note-title">${esc(n.title)}</div>
+          <div class="note-meta"><span class="pill ${typeCls(n.type)}">${esc(n.type)}</span><span>${esc(n.size)}</span><span>·</span><span>${Edu.fmtDate(Edu.dateFromKey(n.date))}</span></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-act="open-note" data-id="${n.id}">Open</button>
+      </div>`;
+    }).join("");
+    return `
+      <div class="subject-chips">
+        ${Edu.SUBJECTS.map(function(s){
+          const count = Edu.notes.filter(function(n){ return n.subject === s; }).length;
+          return `<button class="chip ${s===sub ? "active" : ""}" data-act="notes-subject" data-sub="${esc(s)}">${esc(s)}<span class="chip-pct">${count}</span></button>`;
+        }).join("")}
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">${esc(sub)} Notes</div><div class="card-sub">Shared by ${esc(teacherOf(sub))}</div></div><span class="badge violet">${list.length} notes</span></div>
+        <div class="notes-grid">${cards || '<div class="empty">No notes for this subject yet.</div>'}</div>
+      </div>`;
+  }
+
+  /* ---------------- activity points ---------------- */
+  function renderActivity(){
+    const max = Edu.activityMax || 100;
+    const approved = Edu.activityPoints.filter(function(a){ return a.status === "approved"; }).reduce(function(s,a){ return s + a.points; }, 0);
+    const pending = Edu.activityPoints.filter(function(a){ return a.status === "pending"; }).reduce(function(s,a){ return s + a.points; }, 0);
+    const earned = Math.min(max, approved);
+    const pct = Math.round((earned / max) * 100);
+    const rows = Edu.activityPoints.slice().sort(function(a,b){ return (b.from||"").localeCompare(a.from||""); }).map(function(a){
+      const statusMap = { approved:["green","Approved"], pending:["amber","Pending review"], rejected:["red","Rejected"] };
+      const b = statusMap[a.status] || ["neutral", a.status];
+      const files = (a.files || []).map(function(f){ return `<span class="pill violet">${esc(f)}</span>`; }).join("");
+      return `<div class="card cert-row">
+        <div class="cert-main">
+          <div class="cert-title">${esc(a.name)} <span class="muted small">· ${a.points} pts</span></div>
+          <div class="cert-meta"><span>${Edu.fmtDate(Edu.dateFromKey(a.from))} → ${Edu.fmtDate(Edu.dateFromKey(a.to))}</span></div>
+          <div class="cert-note">${esc(a.desc)}</div>
+          <div class="assign-submission">${files}</div>
+        </div>
+        <span class="badge ${b[0]}"><i></i>${b[1]}</span>
+      </div>`;
+    }).join("");
+    return `
+      <div class="stat-grid">
+        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 3-2 5-3 7H8c-1-2-3-4-3-7a7 7 0 0 1 7-7zM8 19h8M9 22h6"/></svg></div><div class="stat-meta"><div class="stat-label">Activity Points</div><div class="stat-value">${earned} / ${max}</div><div class="stat-sub">${pct}% completed · ${approved} pts approved</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="stat-meta"><div class="stat-label">Pending Review</div><div class="stat-value">${pending} pts</div><div class="stat-sub">${Edu.activityPoints.filter(function(a){ return a.status === "pending"; }).length} activity(ies) awaiting approval</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Remaining</div><div class="stat-value">${Math.max(0, max - earned)}</div><div class="stat-sub">points to reach ${max}</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Progress</div><div class="card-sub">Approved activity points out of ${max}</div></div><span class="badge violet">${pct}%</span></div>
+        <div class="progress" style="height:12px"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Upload Activity</div><div class="card-sub">Attach your certificates or a whole folder and claim points.</div></div></div>
+        <form id="form-activity" class="form-grid" data-type="activity">
+          <div class="form-grid-2">
+            <div class="field"><label>Activity Name</label><input name="name" required placeholder="e.g. Smart India Hackathon"/></div>
+            <div class="field"><label>Points Claimed</label><input name="points" type="number" min="1" max="100" value="10" required/></div>
+            <div class="field"><label>From</label><input name="from" type="date" required/></div>
+            <div class="field"><label>To</label><input name="to" type="date" required/></div>
+            <div class="field field-span-2"><label>Description</label><textarea name="desc" required placeholder="What did you do? What did you learn or achieve?"></textarea></div>
+            <div class="field"><label>Files</label><input name="files" type="file" multiple /></div>
+            <div class="field"><label>Folder</label><input name="folder" type="file" multiple webkitdirectory /></div>
+          </div>
+          <div class="muted-note">Only the file names are stored in this demo. A production backend would upload the files to secure storage.</div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit Activity</button></div>
+        </form>
+      </div>
+      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">My Activities</div><span class="badge neutral">${Edu.activityPoints.length} total</span></div>
+      <div class="cert-list">${rows}</div>`;
+  }
+
+  /* ---------------- exam history ---------------- */
+  function renderExams(){
+    const exams = Edu.exams.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
+    const rows = exams.map(function(e){
+      const g = Edu.gradeOf(parseInt(String(e.score).split("/")[0], 10) / Math.max(1, parseInt(String(e.score).split("/")[1], 10) || 100) * 100);
+      return `<tr>
+        <td><b>${esc(e.name)}</b><div class="muted small">${esc(e.subject)}</div></td>
+        <td>${Edu.fmtDate(Edu.dateFromKey(e.date))}</td>
+        <td><b>${esc(e.score)}</b></td>
+        <td><span class="grade-pill">${esc(e.grade || g.letter)}</span></td>
+        <td><span class="badge green"><i></i>${esc(e.result)}</span></td>
+      </tr>`;
+    }).join("");
+    return `
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Exam History</div><div class="card-sub">All exams from your academic record</div></div><span class="badge violet">${exams.length} exams</span></div>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Exam</th><th>Date</th><th>Score</th><th>Grade</th><th>Result</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" class="empty">No exams recorded.</td></tr>'}</tbody>
+        </table></div>
+      </div>`;
+  }
+
+  /* ---------------- proctorship timetable ---------------- */
+  function renderProctorship(){
+    const list = Edu.proctorship.slice().sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); });
+    const cards = list.map(function(p){
+      return `<div class="card proctor-card">
+        <div class="proctor-date"><span class="proctor-day">${Edu.dateFromKey(p.date).getDate()}</span><span class="proctor-mon">${Edu.dateFromKey(p.date).toLocaleDateString("en-US",{month:"short"})}</span></div>
+        <div class="proctor-main">
+          <div class="proctor-title">${esc(p.exam)}</div>
+          <div class="help-meta"><span class="subject-tag">${esc(p.duty)}</span><span>·</span><span>${esc(p.time)}</span><span>·</span><span>${esc(p.room)}</span></div>
+        </div>
+        <span class="pill blue">${Edu.dayName(Edu.dateFromKey(p.date))}</span>
+      </div>`;
+    }).join("");
+    return `
+      <div class="card"><div class="card-head"><div><div class="card-title">Proctorship Duties</div><div class="card-sub">Invigilation roster for the coming weeks</div></div><span class="badge blue">${list.length} duties</span></div>
+      <div class="muted-note" style="margin-top:-6px">Report to the exam cell 20 minutes before your duty. Bring your ID card.</div></div>
+      <div class="proctor-list">${cards}</div>`;
+  }
+
+  /* ---------------- holiday list ---------------- */
+  function renderHolidays(){
+    const today = Edu.todayKey();
+    const list = Edu.holidays.slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
+    const upcoming = list.filter(function(h){ return h.date >= today; });
+    const past = list.filter(function(h){ return h.date < today; });
+    const row = function(h){
+      const d = Edu.dateFromKey(h.date);
+      const typeCls = h.type === "National" ? "green" : (h.type === "Festival" ? "violet" : (h.type === "State" ? "amber" : "blue"));
+      return `<div class="holiday-row ${h.date < today ? "past" : ""}">
+        <div class="holiday-date"><span class="holiday-day">${d.getDate()}</span><span class="holiday-mon">${d.toLocaleDateString("en-US",{month:"short"})}</span></div>
+        <div class="holiday-main"><div class="holiday-name">${esc(h.name)}</div><div class="muted small">${Edu.dayName(d)} · ${d.getFullYear()}</div></div>
+        <span class="pill ${typeCls}">${esc(h.type)}</span>
+        ${h.date === today ? '<span class="badge green"><i></i>Today</span>' : ""}
+      </div>`;
+    };
+    return `
+      <div class="stat-grid">
+        <div class="card stat-card"><div class="stat-icon si-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Upcoming Holidays</div><div class="stat-value">${upcoming.length}</div><div class="stat-sub">Plan your studies around them</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="stat-meta"><div class="stat-label">Next Holiday</div><div class="stat-value" style="font-size:17px">${upcoming.length ? esc(upcoming[0].name) : "—"}</div><div class="stat-sub">${upcoming.length ? Edu.fmtDate(Edu.dateFromKey(upcoming[0].date)) : "No upcoming holidays"}</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Upcoming Holidays</div><div class="card-sub">Official college calendar</div></div></div>
+        <div class="holiday-list">${upcoming.map(row).join("") || '<div class="empty">No upcoming holidays.</div>'}</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Past Holidays</div><div class="card-sub">Earlier this academic year</div></div></div>
+        <div class="holiday-list">${past.map(row).join("") || '<div class="empty">No past holidays.</div>'}</div>
+      </div>`;
+  }
+
   const renderers = {
     dashboard: renderDashboard,
     attendance: renderAttendance,
@@ -655,7 +994,12 @@
     projects: renderProjects,
     fees: renderFees,
     help: renderHelp,
-    medical: renderMedical
+    medical: renderMedical,
+    notes: renderNotes,
+    activity: renderActivity,
+    exams: renderExams,
+    proctorship: renderProctorship,
+    holidays: renderHolidays
   };
 
   function setView(name){
@@ -690,6 +1034,10 @@
   }
 
   function route(){
+    if(!isLoggedIn()){
+      if(!document.getElementById("loginScreen")) showLogin();
+      return;
+    }
     const h = (location.hash || "#/").replace(/^#/, "");
     const key = h.replace(/^\//, "") || "dashboard";
     setView(key);
@@ -825,6 +1173,51 @@
       setView("medical");
       return;
     }
+    if(act === "notes-subject"){
+      Edu.state.notesSubject = sub;
+      Edu.save();
+      setView("notes");
+      return;
+    }
+    if(act === "open-note"){
+      const note = Edu.notes.find(function(n){ return n.id === id; });
+      toast(note ? note.title + " · demo file preview" : "Note not found");
+      return;
+    }
+    if(act === "open-notifications"){
+      openNotifications();
+      return;
+    }
+    if(act === "open-profile"){
+      openProfile();
+      return;
+    }
+    if(act === "logout"){
+      logout();
+      return;
+    }
+    if(act === "open-notif"){
+      const n = Edu.notifications.find(function(x){ return x.id === id; });
+      if(n){ n.read = true; Edu.save(); updateBell(); }
+      closeModal();
+      if(to){ location.hash = "#" + to; }
+      return;
+    }
+    if(act === "read-all-notifs"){
+      Edu.notifications.forEach(function(n){ n.read = true; });
+      Edu.save();
+      updateBell();
+      openNotifications();
+      return;
+    }
+    if(act === "enable-notifs"){
+      if(window.Notification){
+        Notification.requestPermission().then(function(){
+          openNotifications();
+        });
+      }
+      return;
+    }
     if(act === "cert-approve"){
       const cert = Edu.medicalCerts.find(function(x){ return x.id === id; });
       if(cert && cert.status !== "approved"){
@@ -915,6 +1308,28 @@
       setView("help");
       return;
     }
+    if(type === "activity"){
+      const name = form.querySelector('[name="name"]').value.trim();
+      const points = parseInt(form.querySelector('[name="points"]').value, 10) || 0;
+      const from = form.querySelector('[name="from"]').value;
+      const to = form.querySelector('[name="to"]').value;
+      const desc = form.querySelector('[name="desc"]').value.trim();
+      if(!name || !from || !to || !desc){ toast("Please fill in all fields"); return; }
+      if(from > to){ toast("From date must be before To date"); return; }
+      if(points < 1 || points > 100){ toast("Points must be between 1 and 100"); return; }
+      const filesInput = form.querySelector('[name="files"]');
+      const folderInput = form.querySelector('[name="folder"]');
+      const files = [].concat(
+        filesInput && filesInput.files ? Array.from(filesInput.files).map(function(f){ return f.name; }) : [],
+        folderInput && folderInput.files ? Array.from(folderInput.files).map(function(f){ return f.name; }) : []
+      );
+      Edu.activityPoints.unshift({ id:"ap"+Date.now(), name:name, from:from, to:to, desc:desc, points:points, files:files, status:"pending" });
+      Edu.save();
+      notify("Activity submitted", name + " · " + points + " points awaiting approval", "activity");
+      toast("Activity submitted for review");
+      setView("activity");
+      return;
+    }
     if(type === "medical"){
       const subject = form.querySelector('[name="subject"]').value;
       const reason = form.querySelector('[name="reason"]').value.trim();
@@ -935,14 +1350,28 @@
 
   /* ---------------- init ---------------- */
   const NAV_SECTIONS = [
-    { label: "Academics", items: NAV_ITEMS.slice(0, 5) },
-    { label: "Student Services", items: NAV_ITEMS.slice(5) }
+    { label: "Academics", items: NAV_ITEMS.slice(0, 7) },
+    { label: "Exams & Schedule", items: NAV_ITEMS.slice(7, 10) },
+    { label: "Student Services", items: NAV_ITEMS.slice(10) }
   ];
   document.getElementById("sideNav").innerHTML = NAV_SECTIONS.map(function(sec){
     return `<div class="nav-section">${sec.label}</div>` + sec.items.map(function(n){
       return `<button class="nav-item" data-act="nav" data-to="${n.path}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.icon}"/></svg><span class="nav-label">${n.label}</span></button>`;
     }).join("");
   }).join("");
+
+  const sideUser = document.querySelector(".side-user");
+  sideUser.style.cursor = "pointer";
+  sideUser.setAttribute("title", "View profile");
+  sideUser.addEventListener("click", openProfile);
+  document.querySelector(".top-avatar").addEventListener("click", openProfile);
+  document.querySelector(".top-avatar").style.cursor = "pointer";
+
+  const logoutItem = document.createElement("button");
+  logoutItem.className = "nav-item logout-item";
+  logoutItem.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="nav-label">Log out</span>`;
+  logoutItem.addEventListener("click", logout);
+  sideUser.parentNode.insertBefore(logoutItem, sideUser.nextSibling);
 
   document.getElementById("menuBtn").addEventListener("click", function(){
     const sb = document.getElementById("sidebar");
@@ -956,7 +1385,8 @@
   }
 
   document.getElementById("sidebarOverlay").addEventListener("click", closeSidebar);
-  document.getElementById("bellBtn").addEventListener("click", function(){ toast("You're all caught up!"); });
+  document.getElementById("bellBtn").addEventListener("click", openNotifications);
+  updateBell();
 
   window.addEventListener("hashchange", route);
   document.getElementById("topbarDate").textContent = Edu.fmtFull(new Date());

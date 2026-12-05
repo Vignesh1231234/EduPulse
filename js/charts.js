@@ -66,26 +66,53 @@ Edu.charts.area = function(container, points, opts){
 
 Edu.charts.bars = function(container, data, opts){
   opts = opts || {};
-  const w = 360, h = 210, padT = 20, padB = 24, padL = 6, padR = 6;
-  const max = opts.max || Math.max(10, ...data.map(function(d){ return d.value; }));
+  const w = 640, h = 280, padT = 28, padB = 48, padL = 44, padR = 16;
+  const max = opts.max || 100;
   const ih = h - padT - padB;
   const iw = w - padL - padR;
-  const bw = Math.min(44, (iw / data.length) * 0.55);
   const step = iw / data.length;
+  const bw = Math.min(54, step * 0.5);
   const X = function(i){ return padL + step*i + step/2; };
-  const H = function(v){ return padT + ih - (v/max)*ih; };
+  const Y = function(v){ return padT + ih - (Math.min(max, v)/max)*ih; };
   const gid = "bg"+Math.round(Math.random()*1e6);
+  const gid2 = "bg"+Math.round(Math.random()*1e6)+"h";
+
+  function barPath(x, yTop, bw, bh, r){
+    r = Math.min(r, bh, bw/2);
+    const yBot = yTop + bh;
+    return "M"+x.toFixed(1)+" "+yBot.toFixed(1)+
+      " L"+x.toFixed(1)+" "+(yTop+r).toFixed(1)+
+      " Q"+x.toFixed(1)+" "+yTop.toFixed(1)+" "+(x+r).toFixed(1)+" "+yTop.toFixed(1)+
+      " L"+(x+bw-r).toFixed(1)+" "+yTop.toFixed(1)+
+      " Q"+(x+bw).toFixed(1)+" "+yTop.toFixed(1)+" "+(x+bw).toFixed(1)+" "+(yTop+r).toFixed(1)+
+      " L"+(x+bw).toFixed(1)+" "+yBot.toFixed(1)+" Z";
+  }
+
+  let grid = "";
+  [0,25,50,75,100].forEach(function(v){
+    const y = Y(v);
+    grid += '<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(w-padR)+'" y2="'+y.toFixed(1)+'" stroke="rgba(255,255,255,'+(v===0?".16":".06")+')" stroke-width="1" '+(v===0?'':'stroke-dasharray="3 6"')+'/>';
+    grid += '<text x="'+(padL-10)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" fill="#6b7488" font-size="10" font-family="Inter, sans-serif">'+v+'</text>';
+  });
+
   let bars = "", vals = "", labels = "";
   data.forEach(function(d, i){
-    const x = X(i);
-    bars += '<rect x="'+(x-bw/2).toFixed(1)+'" y="'+H(d.value).toFixed(1)+'" width="'+bw+'" height="'+Math.max(2,(padT+ih-H(d.value))).toFixed(1)+'" rx="7" fill="url(#'+gid+')"/>';
-    vals += '<text x="'+x.toFixed(1)+'" y="'+(H(d.value)-6).toFixed(1)+'" text-anchor="middle" fill="#e7eaf3" font-size="10" font-weight="700" font-family="Inter, sans-serif">'+d.value+'%</text>';
-    labels += '<text x="'+x.toFixed(1)+'" y="'+(h-7)+'" text-anchor="middle" fill="#97a0b5" font-size="9.5" font-family="Inter, sans-serif">'+d.label+'</text>';
+    const x = X(i) - bw/2;
+    const yTop = Y(d.value);
+    const bh = Math.max(3, (padT + ih) - yTop);
+    const short = d.label.length > 13 ? d.label.slice(0, 12) + "…" : d.label;
+    bars += '<path d="'+barPath(x, yTop, bw, bh, 9)+'" fill="url(#'+gid+')"><title>'+d.label+": "+d.value+"%</title></path>";
+    bars += '<line x1="'+(x+2).toFixed(1)+'" y1="'+(yTop+4).toFixed(1)+'" x2="'+(x+bw-2).toFixed(1)+'" y2="'+(yTop+4).toFixed(1)+'" stroke="url(#'+gid2+')" stroke-width="2" stroke-linecap="round" opacity="0.8"/>';
+    vals += '<text x="'+(X(i)).toFixed(1)+'" y="'+(yTop-9).toFixed(1)+'" text-anchor="middle" fill="#e7eaf3" font-size="11" font-weight="700" font-family="Inter, sans-serif">'+d.value+'%</text>';
+    labels += '<text x="'+(X(i)).toFixed(1)+'" y="'+(h-16)+'" text-anchor="middle" fill="#97a0b5" font-size="10.5" font-family="Inter, sans-serif">'+short+'</text>';
   });
+
   container.innerHTML =
-    '<svg class="chart-svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="width:100%;height:200px">' +
-      '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs>' +
-      '<line x1="'+padL+'" y1="'+padT+'" x2="'+(w-padR)+'" y2="'+padT+'" stroke="rgba(255,255,255,.06)"/>' +
-      bars + vals + labels +
+    '<svg class="chart-svg" viewBox="0 0 '+w+' '+h+'" style="width:100%;height:auto;max-height:300px" role="img" aria-label="Marks by subject">' +
+      '<defs>' +
+        '<linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c4b5fd"/><stop offset="55%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#6366f1"/></linearGradient>' +
+        '<linearGradient id="'+gid2+'" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/></linearGradient>' +
+      '</defs>' +
+      grid + bars + vals + labels +
     '</svg>';
 };

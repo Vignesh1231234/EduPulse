@@ -21,9 +21,15 @@ Edu.TEACHERS = {
 
 Edu.user = {
   name: "Aarav Sharma",
+  usn: "1NH23CS294",
   roll: "CS-2024-087",
   cls: "Batch of 2026",
-  branch: "Computer Science"
+  branch: "Computer Science",
+  semester: "6th Semester",
+  email: "aarav.sharma@college.edu",
+  phone: "+91 98765 43210",
+  dob: "2005-04-18",
+  mentor: "Dr. Priya Nair"
 };
 
 Edu.state = {
@@ -33,7 +39,8 @@ Edu.state = {
   assignFilter: "all",
   concernFilter: "all",
   certFilter: "all",
-  feesFilter: "all"
+  feesFilter: "all",
+  notesSubject: "Mathematics"
 };
 
 /* ---------------- date helpers ---------------- */
@@ -185,12 +192,12 @@ Edu.overallMarks = function(){
 
 /* ---------------- assignments ---------------- */
 Edu.assignments = [
-  { id:"a1", title:"Linear Algebra — Problem Set #5", subject:"Mathematics", due: Edu.keyFromNow(-2), status:"pending", points:20 },
-  { id:"a2", title:"Physics Lab Report: Simple Pendulum", subject:"Physics", due: Edu.keyFromNow(-6), status:"graded", points:30, grade:27 },
-  { id:"a3", title:"Data Structures — Final Project Proposal", subject:"Computer Science", due: Edu.keyFromNow(2), status:"pending", points:50 },
-  { id:"a4", title:"Chemistry — Reaction Mechanisms Worksheet", subject:"Chemistry", due: Edu.keyFromNow(5), status:"pending", points:20 },
-  { id:"a5", title:"English — Victorian Novel Essay", subject:"English", due: Edu.keyFromNow(8), status:"pending", points:40 },
-  { id:"a6", title:"History — Module 7 Quiz", subject:"History", due: Edu.keyFromNow(-9), status:"submitted", points:10 }
+  { id:"a1", title:"Linear Algebra — Problem Set #5", subject:"Mathematics", due: Edu.keyFromNow(-2), status:"pending", points:20, review:"pending" },
+  { id:"a2", title:"Physics Lab Report: Simple Pendulum", subject:"Physics", due: Edu.keyFromNow(-6), status:"graded", points:30, grade:27, review:"approved", feedback:"Well-structured report. Good error analysis." },
+  { id:"a3", title:"Data Structures — Final Project Proposal", subject:"Computer Science", due: Edu.keyFromNow(2), status:"pending", points:50, review:"pending" },
+  { id:"a4", title:"Chemistry — Reaction Mechanisms Worksheet", subject:"Chemistry", due: Edu.keyFromNow(5), status:"pending", points:20, review:"pending" },
+  { id:"a5", title:"English — Victorian Novel Essay", subject:"English", due: Edu.keyFromNow(8), status:"pending", points:40, review:"pending" },
+  { id:"a6", title:"History — Module 7 Quiz", subject:"History", due: Edu.keyFromNow(-9), status:"submitted", points:10, review:"rejected", feedback:"Answer sheet was missing. Please attach it and resubmit." }
 ];
 
 Edu.effectiveStatus = function(a){ return (a.status==="pending" && a.due < Edu.todayKey()) ? "overdue" : a.status; };
@@ -240,6 +247,81 @@ Edu.medicalCerts = [
   { id:"m1", subject:"All Subjects", from: Edu.keyFromNow(-10), to: Edu.keyFromNow(-9), reason:"Fever and cold", fileName:"medical-note-nov.pdf", status:"approved", reviewedBy:"Dr. Priya Nair", note:"Approved. Attendance updated.", submittedOn: Edu.keyFromNow(-9) }
 ];
 
+/* ---------------- notes ---------------- */
+Edu.notes = [
+  { id:"nt1", subject:"Mathematics", title:"Linear Algebra — Complete Notes", type:"PDF", size:"2.4 MB", date: Edu.keyFromNow(-12) },
+  { id:"nt2", subject:"Mathematics", title:"Probability Cheat Sheet", type:"PDF", size:"640 KB", date: Edu.keyFromNow(-4) },
+  { id:"nt3", subject:"Physics", title:"Simple Pendulum Lab Manual", type:"PDF", size:"1.1 MB", date: Edu.keyFromNow(-20) },
+  { id:"nt4", subject:"Physics", title:"Electromagnetism Slides", type:"PPTX", size:"5.2 MB", date: Edu.keyFromNow(-7) },
+  { id:"nt5", subject:"Chemistry", title:"Reaction Mechanisms Summary", type:"PDF", size:"980 KB", date: Edu.keyFromNow(-15) },
+  { id:"nt6", subject:"Computer Science", title:"Data Structures Handbook", type:"PDF", size:"3.8 MB", date: Edu.keyFromNow(-9) },
+  { id:"nt7", subject:"Computer Science", title:"Graph Algorithms Notes", type:"PDF", size:"1.6 MB", date: Edu.keyFromNow(-2) },
+  { id:"nt8", subject:"English", title:"Victorian Novel Study Guide", type:"PDF", size:"720 KB", date: Edu.keyFromNow(-18) },
+  { id:"nt9", subject:"History", title:"Modern India Timeline", type:"PDF", size:"1.3 MB", date: Edu.keyFromNow(-6) }
+];
+
+/* ---------------- activity points ---------------- */
+Edu.activityMax = 100;
+Edu.activityPoints = [
+  { id:"ap1", name:"Smart India Hackathon", from: Edu.keyFromNow(-60), to: Edu.keyFromNow(-58), desc:"Built an accessibility assistant for visually impaired students.", points: 25, files:["sih-certificate.pdf","project-demo.mp4"], status:"approved" },
+  { id:"ap2", name:"NSS Blood Donation Camp", from: Edu.keyFromNow(-30), to: Edu.keyFromNow(-30), desc:"Volunteered at the college blood donation camp.", points: 10, files:["nss-certificate.pdf"], status:"approved" },
+  { id:"ap3", name:"Inter-College Robotics Meet", from: Edu.keyFromNow(-14), to: Edu.keyFromNow(-12), desc:"Competed with the Robotics Club line-following bot.", points: 15, files:["robotics-certificate.pdf","team-photo.jpg"], status:"pending" }
+];
+
+/* ---------------- exam history ---------------- */
+Edu.exams = [
+  { id:"ex1", name:"Midterm Exam", subject:"Mathematics", date: Edu.keyFromNow(-45), score:"80 / 100", grade:"A", result:"Passed" },
+  { id:"ex2", name:"Midsem Exam", subject:"Physics", date: Edu.keyFromNow(-44), score:"71 / 100", grade:"B+", result:"Passed" },
+  { id:"ex3", name:"Midterm Exam", subject:"Chemistry", date: Edu.keyFromNow(-43), score:"85 / 100", grade:"A", result:"Passed" },
+  { id:"ex4", name:"Midterm Exam", subject:"Computer Science", date: Edu.keyFromNow(-42), score:"89 / 100", grade:"A", result:"Passed" },
+  { id:"ex5", name:"Essay Review", subject:"English", date: Edu.keyFromNow(-40), score:"64 / 100", grade:"B-", result:"Passed" },
+  { id:"ex6", name:"Module Quiz", subject:"History", date: Edu.keyFromNow(-38), score:"79 / 100", grade:"B", result:"Passed" },
+  { id:"ex7", name:"Semester 5 Finals", subject:"Computer Science", date: Edu.keyFromNow(-120), score:"93 / 100", grade:"A+", result:"Passed" },
+  { id:"ex8", name:"Makeup Exam", subject:"Mathematics", date: Edu.keyFromNow(-100), score:"62 / 100", grade:"C+", result:"Passed" }
+];
+
+/* ---------------- proctorship timetable ---------------- */
+Edu.proctorship = [
+  { id:"pr1", date: Edu.keyFromNow(3), time:"09:30 AM – 12:30 PM", room:"Room B-204", exam:"Semester 6 Midterms · Physics", duty:"Invigilator" },
+  { id:"pr2", date: Edu.keyFromNow(5), time:"02:00 PM – 05:00 PM", room:"Room A-110", exam:"Semester 6 Midterms · Chemistry", duty:"Invigilator" },
+  { id:"pr3", date: Edu.keyFromNow(12), time:"09:30 AM – 12:30 PM", room:"Room C-301", exam:"Internal Assessment · Mathematics", duty:"Assistant" },
+  { id:"pr4", date: Edu.keyFromNow(19), time:"02:00 PM – 05:00 PM", room:"Room B-204", exam:"Semester 6 Midterms · Computer Science", duty:"Invigilator" }
+];
+
+/* ---------------- holiday list ---------------- */
+Edu.holidays = [
+  { id:"hd1", date: "2026-01-01", name: "New Year's Day", type:"Public" },
+  { id:"hd2", date: "2026-01-26", name: "Republic Day", type:"National" },
+  { id:"hd3", date: "2026-03-04", name: "Holi", type:"Festival" },
+  { id: "hd4", date: "2026-08-15", name: "Independence Day", type:"National" },
+  { id: "hd5", date: "2026-10-02", name: "Gandhi Jayanti", type:"National" },
+  { id: "hd6", date: "2026-10-20", name: "Diwali", type:"Festival" },
+  { id: "hd7", date: "2026-11-01", name: "Kannada Rajyotsava", type:"State" },
+  { id: "hd8", date: "2026-12-25", name: "Christmas", type:"Festival" },
+  { id: "hd9", date: "2027-01-01", name: "New Year's Day", type:"Public" },
+  { id: "hd10", date: "2027-01-26", name: "Republic Day", type:"National" }
+];
+
+/* ---------------- backlogs ---------------- */
+Edu.backlogs = [
+  { id:"bk1", subject:"Physics", code:"PH202", status:"active", attempts: 1, exam:"Makeup Exam · Jan 2027" },
+  { id:"bk2", subject:"Chemistry", code:"CH203", status:"pending", attempts: 1, exam:"Result awaited" },
+  { id:"bk3", subject:"Mathematics", code:"MA201", status:"cleared", attempts: 2, exam:"Cleared on " + fmtShort(dateFromKey(Edu.keyFromNow(-100))) },
+  { id:"bk4", subject:"English", code:"EN102", status:"cleared", attempts: 1, exam:"Cleared on " + fmtShort(dateFromKey(Edu.keyFromNow(-200))) }
+];
+
+/* ---------------- notifications ---------------- */
+Edu.notifications = [
+  { id:"no1", title:"Marks updated", msg:"Physics midsem marks were published.", time: Edu.keyFromNow(-1), read: false, view:"marks" },
+  { id:"no2", title:"Assignment graded", msg:"Physics Lab Report: 27/30 · approved.", time: Edu.keyFromNow(-2), read: false, view:"assignments" },
+  { id:"no3", title:"Medical certificate approved", msg:"Your medical leave was approved by Dr. Priya Nair.", time: Edu.keyFromNow(-9), read: true, view:"medical" },
+  { id: "no4", title: "Fee reminder", msg: "Exam fee of ₹2,500 is due in 5 days.", time: Edu.keyFromNow(-1), read: true, view:"fees" }
+];
+
+/* ---------------- login ---------------- */
+Edu.logins = {};
+Edu.session = null;
+
 Edu.applyMedicalLeave = function(cert){
   const from = cert.from;
   const to = cert.to;
@@ -269,8 +351,12 @@ Edu.save = function(){
     localStorage.setItem(LS_KEY, JSON.stringify({
       att: Edu.att, marks: Edu.marks, assignments: Edu.assignments, projects: Edu.projects,
       concerns: Edu.concerns, fees: Edu.fees, medicalCerts: Edu.medicalCerts,
+      notes: Edu.notes, activityPoints: Edu.activityPoints, exams: Edu.exams,
+      proctorship: Edu.proctorship, holidays: Edu.holidays, backlogs: Edu.backlogs,
+      notifications: Edu.notifications, logins: Edu.logins, session: Edu.session,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
-      concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter
+      concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
+      notesSubject: Edu.state.notesSubject
     }));
   }catch(e){
     console.warn("[EduPulse] localStorage save failed:", e.message);
@@ -289,6 +375,16 @@ Edu.load = function(){
       if(s.concerns) Edu.concerns = s.concerns;
       if(s.fees) Edu.fees = s.fees;
       if(s.medicalCerts) Edu.medicalCerts = s.medicalCerts;
+      if(s.notes) Edu.notes = s.notes;
+      if(s.activityPoints) Edu.activityPoints = s.activityPoints;
+      if(s.exams) Edu.exams = s.exams;
+      if(s.proctorship) Edu.proctorship = s.proctorship;
+      if(s.holidays) Edu.holidays = s.holidays;
+      if(s.backlogs) Edu.backlogs = s.backlogs;
+      if(s.notifications) Edu.notifications = s.notifications;
+      if(s.logins) Edu.logins = s.logins;
+      if(s.session) Edu.session = s.session;
+      if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;
       if(s.subject) Edu.state.subject = s.subject;
       if(s.assignFilter) Edu.state.assignFilter = s.assignFilter;
       if(s.concernFilter) Edu.state.concernFilter = s.concernFilter;
