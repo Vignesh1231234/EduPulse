@@ -48,7 +48,7 @@ function rng(seed) {
 function buildSeed(now = new Date()) {
   const user = {
     id: "u1",
-    name: "Aarav Sharma",
+    name: "Vignesh V",
     roll: "CS-2024-087",
     cls: "Batch of 2026",
     branch: "Computer Science"

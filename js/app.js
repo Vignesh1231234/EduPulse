@@ -1336,7 +1336,7 @@
         <div class="card chat-card">
           <div class="card-head"><div><div class="card-title">EduPulse Assistant</div><div class="card-sub">Grounded in official college documents + your academic record</div></div><span class="badge violet">Docs + you</span></div>
           <div class="chat-log" id="chatLog">
-            ${msgs || `<div class="chat-msg bot"><div class="chat-avatar">AI</div><div class="chat-bubble">Hi Aarav! Ask me about college rules (attendance, exams, fees, scholarships…), or about your own attendance, marks, CGPA and backlogs.</div></div>`}
+            ${msgs || `<div class="chat-msg bot"><div class="chat-avatar">AI</div><div class="chat-bubble">Hi Vignesh! Ask me about college rules (attendance, exams, fees, scholarships…), or about your own attendance, marks, CGPA and backlogs.</div></div>`}
           </div>
           <div class="chat-suggest">
             ${suggestions.map(function(s){ return `<button class="chip" data-act="chat-suggest" data-q="${esc(s)}">${esc(s)}</button>`; }).join("")}
@@ -1670,7 +1670,7 @@
         <form id="form-appointment" class="form-grid" data-type="appointment">
           <div class="form-grid-2">
             <div class="field"><label>Faculty</label><select name="faculty">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(Edu.TEACHERS[s].name)}|${esc(s)}">${esc(Edu.TEACHERS[s].name)} (${esc(s)})</option>`; }).join("")}</select></div>
-            <div class="field"><label>Requested by</label><select name="requester"><option>Parents of Aarav Sharma</option></select></div>
+            <div class="field"><label>Requested by</label><select name="requester"><option>Parents of Vignesh V</option></select></div>
             <div class="field"><label>Purpose</label><select name="purpose"><option>Academic advising</option><option>Project guidance</option><option>Attendance / marks discussion</option><option>Counselling</option><option>Parent-teacher meeting</option></select></div>
             <div class="field"><label>Mode</label><select name="mode"><option>In person</option><option>Online</option></select></div>
             <div class="field"><label>Date</label><input name="date" type="date" required min="${Edu.todayKey()}"/></div>

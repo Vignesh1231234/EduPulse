@@ -84,7 +84,7 @@ describe("grades", () => {
 describe("summary", () => {
   it("matches the demo dashboard numbers", () => {
     const summary = buildSummary(data, NOW);
-    expect(summary.user.name).toBe("Aarav Sharma");
+    expect(summary.user.name).toBe("Vignesh V");
     expect(summary.assignments.pending).toBe(4);
     expect(summary.assignments.overdue).toBe(1);
     expect(summary.projects.active).toBe(1);

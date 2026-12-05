@@ -20,13 +20,13 @@ Edu.TEACHERS = {
 };
 
 Edu.user = {
-  name: "Aarav Sharma",
+  name: "Vignesh V",
   usn: "1NH23CS294",
   roll: "CS-2024-087",
   cls: "Batch of 2026",
   branch: "Computer Science",
   semester: "6th Semester",
-  email: "aarav.sharma@college.edu",
+  email: "vignesh.v@college.edu",
   phone: "+91 98765 43210",
   dob: "2005-04-18",
   mentor: "Dr. Priya Nair"
@@ -465,13 +465,13 @@ Edu.collegeDocs = [
 /* ---------------- faculty appointments ---------------- */
 Edu.slots = ["09:00 AM", "10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM", "04:00 PM"];
 Edu.appointments = [
-  { id:"apt1", faculty:"Dr. Priya Nair", subject:"Mathematics", date: Edu.keyFromNow(2), slot:"10:00 AM", purpose:"Academic advising", mode:"In person", requester:"Parents of Aarav Sharma", status:"confirmed" },
-  { id:"apt2", faculty:"Prof. Anil Kumar", subject:"Computer Science", date: Edu.keyFromNow(5), slot:"03:00 PM", purpose:"Project guidance", mode:"Online", requester:"Parents of Aarav Sharma", status:"pending" }
+  { id:"apt1", faculty:"Dr. Priya Nair", subject:"Mathematics", date: Edu.keyFromNow(2), slot:"10:00 AM", purpose:"Academic advising", mode:"In person", requester:"Parents of Vignesh V", status:"confirmed" },
+  { id:"apt2", faculty:"Prof. Anil Kumar", subject:"Computer Science", date: Edu.keyFromNow(5), slot:"03:00 PM", purpose:"Project guidance", mode:"Online", requester:"Parents of Vignesh V", status:"pending" }
 ];
 
 /* ---------------- lost & found ---------------- */
 Edu.lostfound = [
-  { id:"lf1", type:"Lost", item:"Black Bluetooth Earphones", desc:"Boat earphones in a black case, left in the library.", place:"Library · 2nd floor", date: Edu.keyFromNow(-2), contact:"aarav.sharma@college.edu", status:"open" },
+  { id:"lf1", type:"Lost", item:"Black Bluetooth Earphones", desc:"Boat earphones in a black case, left in the library.", place:"Library · 2nd floor", date: Edu.keyFromNow(-2), contact:"vignesh.v@college.edu", status:"open" },
   { id:"lf2", type:"Found", item:"Student ID Card", desc:"ID card found near the canteen counter.", place:"Canteen", date: Edu.keyFromNow(-1), contact:"canteen@college.edu", status:"open" },
   { id:"lf3", type:"Found", item:"Scientific Calculator", desc:"Casio fx-991 with a name sticker starting with 'R'.", place:"Room B-204", date: Edu.keyFromNow(-4), contact:"sneha.k@college.edu", status:"claimed" }
 ];

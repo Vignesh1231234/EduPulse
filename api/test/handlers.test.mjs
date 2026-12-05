@@ -37,7 +37,7 @@ describe("GET /api/me", () => {
   it("returns the demo user", async () => {
     const res = await call(me);
     expect(res.status).toBe(200);
-    expect(res.body.user.name).toBe("Aarav Sharma");
+    expect(res.body.user.name).toBe("Vignesh V");
     expect(res.body.subjects).toHaveLength(6);
   });
 });
