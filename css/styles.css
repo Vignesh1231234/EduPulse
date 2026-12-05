@@ -720,3 +720,8 @@ a.stat-card{color:inherit; text-decoration:none; cursor:pointer;}
 .login-demo-note{margin-top:14px; font-size:12.5px; color:#c3c9d9; background:rgba(139,92,246,.08); border:1px dashed rgba(139,92,246,.3); border-radius:11px; padding:9px 12px;}
 .login-demo-note b{color:#e4dcff;}
 .login-help{margin-top:10px; font-size:12px; color:#aab2c5; line-height:1.5;}
+
+/* ============ Attendance formula + inline stat links ============ */
+.stat-formula{font-size:10.5px; color:var(--muted); margin-top:3px; font-weight:600; letter-spacing:.2px;}
+.stat-link{color:#fb7185; font-weight:800; text-decoration:underline; text-underline-offset:2px; cursor:pointer;}
+.stat-link:hover{color:#fda4af;}

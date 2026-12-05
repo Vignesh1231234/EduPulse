@@ -620,9 +620,9 @@
       clip: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
       rocket: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5"/></svg>`
     };
-    return `<a class="card stat-card ${s.to ? "clickable" : ""}" ${s.to ? `href="#${s.to}"` : ""} style="--d:${s.delay}">
+    return `<a class="card stat-card ${s.to ? "clickable" : ""}" ${s.to ? `href="#${s.to}"` : ""} ${s.tip ? `title="${esc(s.tip)}"` : ""} style="--d:${s.delay}">
       <div class="stat-icon ${s.tint}">${icons[s.icon]}</div>
-      <div class="stat-meta"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-sub">${s.sub}</div></div>
+      <div class="stat-meta"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-sub">${s.sub}</div>${s.formula ? `<div class="stat-formula">${s.formula}</div>` : ""}</div>
       ${s.to ? '<span class="stat-go">→</span>' : ""}
     </a>`;
   }
@@ -657,9 +657,15 @@
     const avgProg = actProjs.length ? Math.round(actProjs.reduce(function(s,p){ return s+p.progress; },0)/actProjs.length) : 0;
 
     const stats = [
-      { icon:"cal", tint:"si-green", label:"Attendance", value: att.rate+"%", sub: att.present+"/"+att.total+" classes attended", delay:"0s", to:"/attendance" },
+      { icon:"cal", tint:"si-green", label:"Attendance", value: att.rate+"%",
+        sub: att.present+" Present · "+att.late+" Late · "+att.absent+" Absent" + (att.medical ? " · "+att.medical+" Medical" : ""),
+        formula: "rate = Present ÷ (Present + Absent)",
+        tip: att.rate+"% = "+att.present+" ÷ ("+att.present+" + "+att.absent+"). Late classes are not counted in the rate; medical leave counts as attended.",
+        delay:"0s", to:"/attendance" },
       { icon:"award", tint:"si-violet", label:"Average Marks", value: mk.avg+"%", sub: "Overall · CGPA "+mk.grade.points.toFixed(1), delay:"0.08s", to:"/marks" },
-      { icon:"clip", tint:"si-amber", label:"Pending Assignments", value: String(pending.length), sub: overdue.length+" overdue", delay:"0.16s", to:"/assignments" },
+      { icon:"clip", tint:"si-amber", label:"Pending Assignments", value: String(pending.length),
+        sub: overdue.length ? `<span class="stat-link" data-act="goto-filter" data-val="overdue">${overdue.length} overdue →</span>` : "Nothing overdue",
+        delay:"0.16s", to:"/assignments" },
       { icon:"rocket", tint:"si-blue", label:"Active Projects", value: actProjs.length ? avgProg+"%" : "—", sub: actProjs.length ? "Average progress" : "No active projects", delay:"0.24s", to:"/projects" }
     ];
 
@@ -830,6 +836,7 @@
             <div class="att-stat"><div class="v" style="color:#60a5fa">${stats.medical||0}</div><div class="l">Medical</div></div>
             <div class="att-stat"><div class="v" style="color:${rateColor}">${stats.rate}%</div><div class="l">Attendance</div></div>
           </div>
+          <div class="muted-note">Attendance % = Present ÷ (Present + Absent) · late classes are not counted · medical leave counts as attended.</div>
         </div>
         <div class="card">
           <div class="card-head"><div><div class="card-title">Subject Teachers</div><div class="card-sub">Contact your subject teachers</div></div></div>
@@ -2050,6 +2057,14 @@
     if(act === "assign-filter"){
       Edu.state.assignFilter = val;
       Edu.save();
+      setView("assignments");
+      return;
+    }
+    if(act === "goto-filter"){
+      e.preventDefault();
+      Edu.state.assignFilter = val;
+      Edu.save();
+      if(location.hash !== "#/assignments") location.hash = "#/assignments";
       setView("assignments");
       return;
     }
