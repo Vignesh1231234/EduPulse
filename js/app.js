@@ -457,8 +457,10 @@
             ${x.receipt ? `<span>·</span><span>Receipt ${esc(x.receipt)}</span>` : ""}
           </div>
         </div>
-        <div class="fee-amount ${x.status === 'paid' ? 'paid' : 'due'}">₹${Number(x.amount||0).toLocaleString("en-IN")}</div>
-        <span class="badge ${b[0]}"><i></i>${b[1]}</span>
+        <div class="fee-side">
+          <div class="fee-amount ${x.status === 'paid' ? 'paid' : 'due'}">₹${Number(x.amount||0).toLocaleString("en-IN")}</div>
+          <span class="badge ${b[0]}"><i></i>${b[1]}</span>
+        </div>
         <div class="fee-actions">
           ${x.status !== "paid" ? `<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}">Pay now</button>` : `<span class="pill green">Receipt saved</span>`}
         </div>
@@ -507,6 +509,7 @@
     }).join("");
 
     return `
+      <div class="split-grid">
       <div class="card form-card">
         <div class="card-head">
           <div><div class="card-title">Raise a Concern</div><div class="card-sub">Report attendance issues, marks not updated, or any correction needed.</div></div>
@@ -535,11 +538,13 @@
           <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit Concern</button></div>
         </form>
       </div>
-
-      <div class="filter-row section-gap">
-        ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="concern-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+      <div class="stack" style="gap:14px">
+        <div class="filter-row">
+          ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="concern-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+        </div>
+        <div class="help-list">${rows || '<div class="card empty">No concerns raised yet.</div>'}</div>
       </div>
-      <div class="help-list">${rows || '<div class="card empty">No concerns raised yet.</div>'}</div>
+      </div>
 
       <div class="card">
         <div class="card-head"><div><div class="card-title">Subject Teachers</div><div class="card-sub">Reach out to the right teacher for your subject.</div></div></div>
@@ -583,6 +588,7 @@
     }).join("");
 
     return `
+      <div class="split-grid">
       <div class="card form-card">
         <div class="card-head">
           <div><div class="card-title">Upload Medical Certificate</div><div class="card-sub">Submit your certificate. Once a teacher approves it, attendance for those sick days is updated automatically to Medical Leave.</div></div>
@@ -606,12 +612,14 @@
           <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit for Approval</button></div>
         </form>
       </div>
-
-      <div class="filter-row section-gap">
-        ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="cert-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+      <div class="stack" style="gap:14px">
+        <div class="filter-row">
+          ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="cert-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+        </div>
+        <div class="cert-list">${rows || '<div class="card empty">No medical certificates uploaded yet.</div>'}</div>
+        <div class="card"><div class="muted-note">Demo note: the Approve / Reject buttons above simulate a teacher's action. In a real deployment, teachers review certificates from a separate teacher portal, and the student cannot approve their own certificate.</div></div>
       </div>
-      <div class="cert-list">${rows || '<div class="card empty">No medical certificates uploaded yet.</div>'}</div>
-      <div class="card"><div class="muted-note">Demo note: the Approve / Reject buttons above simulate a teacher's action. In a real deployment, teachers review certificates from a separate teacher portal, and the student cannot approve their own certificate.</div></div>
+      </div>
     `;
   }
 
@@ -886,8 +894,14 @@
   });
 
   /* ---------------- init ---------------- */
-  document.getElementById("sideNav").innerHTML = NAV_ITEMS.map(function(n){
-    return `<button class="nav-item" data-act="nav" data-to="${n.path}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.icon}"/></svg><span class="nav-label">${n.label}</span></button>`;
+  const NAV_SECTIONS = [
+    { label: "Academics", items: NAV_ITEMS.slice(0, 5) },
+    { label: "Student Services", items: NAV_ITEMS.slice(5) }
+  ];
+  document.getElementById("sideNav").innerHTML = NAV_SECTIONS.map(function(sec){
+    return `<div class="nav-section">${sec.label}</div>` + sec.items.map(function(n){
+      return `<button class="nav-item" data-act="nav" data-to="${n.path}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.icon}"/></svg><span class="nav-label">${n.label}</span></button>`;
+    }).join("");
   }).join("");
 
   document.getElementById("menuBtn").addEventListener("click", function(){

@@ -49,7 +49,7 @@ a{text-decoration:none; color:inherit}
 /* ============ Layout ============ */
 #sidebar{
   position:fixed; top:0; left:0; bottom:0; width:264px; z-index:60;
-  padding:26px 18px 20px; display:flex; flex-direction:column; gap:24px;
+  padding:22px 16px 16px; display:flex; flex-direction:column; gap:18px;
   background:rgba(13,18,36,.78); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
   border-right:1px solid rgba(255,255,255,.06);
 }
@@ -62,10 +62,15 @@ a{text-decoration:none; color:inherit}
 }
 .brand-text .brand-name{font-family:'Sora'; font-weight:800; font-size:20px; letter-spacing:-.4px;}
 .brand-text .brand-sub{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:1.6px; font-weight:600; margin-top:1px;}
-.side-nav{display:flex; flex-direction:column; gap:5px; flex:1;}
+.side-nav{display:flex; flex-direction:column; gap:3px; flex:1; min-height:0; overflow-y:auto; padding-right:2px;}
+.nav-section{
+  font-size:9.5px; font-weight:800; letter-spacing:1.7px; text-transform:uppercase;
+  color:var(--faint); padding:12px 13px 5px; user-select:none;
+}
+.nav-section:first-child{padding-top:0}
 .nav-item{
-  display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:13px;
-  color:var(--muted); font-weight:600; font-size:14px; cursor:pointer; width:100%;
+  display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:12px;
+  color:var(--muted); font-weight:600; font-size:13.5px; cursor:pointer; width:100%;
   border:1px solid transparent; background:transparent; text-align:left; transition:all .2s ease;
 }
 .nav-item svg{flex-shrink:0; opacity:.85}
@@ -75,8 +80,8 @@ a{text-decoration:none; color:inherit}
   color:#fff; border-color:rgba(139,92,246,.38); box-shadow: inset 2.5px 0 0 #8b5cf6;
 }
 .nav-item.active svg{opacity:1; color:#c4b5fd}
-.nav-label{font-size:14px; font-weight:600;}
-.side-user{margin-top:8px; display:flex; align-items:center; gap:11px; padding:12px; border-radius:16px; background:rgba(255,255,255,.04); border:1px solid var(--border);}
+.nav-label{font-size:13.5px; font-weight:600;}
+.side-user{margin-top:4px; display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid var(--border);}
 .side-user-info{min-width:0}
 .side-user-name{font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .side-user-sub{font-size:11.5px; color:var(--muted); margin-top:1px;}
@@ -259,7 +264,7 @@ a{text-decoration:none; color:inherit}
 .subj-score-row{display:flex; align-items:baseline; gap:10px; margin:14px 0 10px;}
 .subj-score{font-family:'Sora'; font-size:32px; font-weight:800; letter-spacing:-.8px;}
 .subj-max{font-size:14px; color:var(--muted); font-weight:600}
-.subj-pct{font-margin-left:auto; font-size:13px; font-weight:700; color:#a78bfa}
+.subj-pct{margin-left:auto; font-size:13px; font-weight:700; color:#a78bfa}
 .exam-list{display:flex; flex-direction:column; gap:7px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,.06)}
 .exam-row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); font-weight:500;}
 .exam-row b{color:var(--text); font-weight:700}
@@ -369,29 +374,32 @@ a{text-decoration:none; color:inherit}
 .cal-cell.st-ML .cal-dot{background:#3b82f6}
 
 /* ============ Teacher list ============ */
-.teacher-list{display:flex; flex-direction:column;}
-.teacher-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 4px; border-bottom:1px solid rgba(255,255,255,.05); flex-wrap:wrap;}
+.teacher-list{display:grid; grid-template-columns:1fr 1fr; column-gap:28px;}
+.teacher-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 4px; border-bottom:1px solid rgba(255,255,255,.05); min-width:0;}
 .teacher-row:last-child{border-bottom:none}
+.teacher-main{min-width:0}
 .teacher-subject{font-size:13.5px; font-weight:700}
 .teacher-name{font-size:12.5px; color:#c4b5fd; margin-top:2px; font-weight:600}
-.teacher-email{font-size:12px; color:var(--muted); word-break:break-word}
+.teacher-email{font-size:12px; color:var(--muted); word-break:break-word; text-align:right}
 
 /* ============ Forms / help / fees / medical ============ */
-.form-card{max-width:860px}
+.split-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:20px; align-items:start;}
+.form-card{max-width:none}
 .form-grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
 .field-span-2{grid-column:span 2}
-.field textarea{min-height:110px; resize:vertical}
+.field textarea{min-height:96px; resize:vertical}
 .help-list,.fee-list,.cert-list{display:flex; flex-direction:column; gap:12px}
-.help-row,.fee-row,.cert-row{display:flex; align-items:flex-start; gap:15px; padding:16px 18px;}
-.help-main,.fee-main,.cert-main{flex:1; min-width:0}
+.help-row,.fee-row,.cert-row{display:flex; align-items:flex-start; gap:15px; padding:16px 18px; flex-wrap:wrap;}
+.help-main,.fee-main,.cert-main{flex:1 1 240px; min-width:0}
 .help-title,.fee-title,.cert-title{font-size:14.5px; font-weight:700}
 .help-meta,.fee-meta,.cert-meta{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:5px; font-weight:500}
 .help-msg,.cert-note{font-size:13px; color:var(--muted); margin-top:8px; line-height:1.55}
 .help-response{margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(139,92,246,.08); border:1px solid rgba(139,92,246,.18); font-size:12.5px; color:#d8ccff}
-.fee-amount{font-family:'Sora'; font-weight:800; font-size:20px; letter-spacing:-.3px}
+.fee-amount{font-family:'Sora'; font-weight:800; font-size:20px; letter-spacing:-.3px; white-space:nowrap}
 .fee-amount.paid{color:#34d399}
 .fee-amount.due{color:#fbbf24}
-.fee-actions,.cert-actions{display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+.fee-side{display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0}
+.fee-actions,.cert-actions{display:flex; align-items:center; gap:9px; flex-wrap:wrap; flex-shrink:0}
 .pill{display:inline-flex; align-items:center; padding:6px 10px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--muted)}
 .pill.green{background:rgba(16,185,129,.13); color:#34d399; border-color:rgba(16,185,129,.25)}
 .pill.amber{background:rgba(245,158,11,.13); color:#fbbf24; border-color:rgba(245,158,11,.25)}
@@ -402,4 +410,13 @@ a{text-decoration:none; color:inherit}
 .file-name{font-size:12.5px; color:var(--muted)}
 .muted-note{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5}
 .section-gap{margin-top:4px}
-@media (max-width:700px){ .form-grid-2{grid-template-columns:1fr} .field-span-2{grid-column:span 1} .help-row,.fee-row,.cert-row{flex-direction:column} }
+@media (max-width:1150px){ .split-grid{grid-template-columns:1fr} }
+@media (max-width:900px){ .teacher-list{grid-template-columns:1fr} }
+@media (max-width:700px){
+  .form-grid-2{grid-template-columns:1fr}
+  .field-span-2{grid-column:span 1}
+  .help-row,.fee-row,.cert-row{flex-direction:column; align-items:stretch}
+  .fee-side{align-items:flex-start; flex-direction:row; align-items:center; justify-content:space-between}
+  .fee-actions{margin-left:0}
+  .teacher-email{text-align:left}
+}
