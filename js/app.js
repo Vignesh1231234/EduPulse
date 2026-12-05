@@ -21,7 +21,10 @@
     network: { title: "Developer Network", sub: "Find teammates for your next project." },
     market: { title: "Campus Market", sub: "Buy and sell books with your classmates." },
     grievance: { title: "Grievances", sub: "Anonymous complaints with automatic category and urgency analysis." },
-    documents: { title: "Document Hub", sub: "Certificates, NOCs and official documents in one place." }
+    documents: { title: "Document Hub", sub: "Certificates, NOCs and official documents in one place." },
+    appointments: { title: "Faculty Appointments", sub: "Book a meeting with a faculty member as a student or parent." },
+    lostfound: { title: "Lost & Found", sub: "Report lost items or return things you found on campus." },
+    emergency: { title: "Emergency Assistance", sub: "Campus emergency contacts and instant SOS reporting." }
   };
 
   const NAV_ITEMS = [
@@ -43,6 +46,9 @@
     { path: "/market", label: "Campus Market", group: "Campus & Community", icon: "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" },
     { path: "/grievance", label: "Grievances", group: "Campus & Community", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zM12 8v4M12 16h.01" },
     { path: "/documents", label: "Document Hub", group: "Campus & Community", icon: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" },
+    { path: "/lostfound", label: "Lost & Found", group: "Campus & Community", icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" },
+    { path: "/emergency", label: "Emergency", group: "Campus & Community", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M14.83 9.17l4.24-4.24M4.93 19.07l4.24-4.24" },
+    { path: "/appointments", label: "Faculty Appointments", group: "Student Services", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 14v3M10.5 15.5h3" },
     { path: "/fees", label: "Fees", group: "Student Services", icon: "M3 7h18M3 11h18M5 7l2 10h10l2-10M9 15h6" },
     { path: "/medical", label: "Medical Certificates", group: "Student Services", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15h6M12 12v6" },
     { path: "/help", label: "Help Centre", group: "Student Services", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zm0-6v-1a3 3 0 0 0 2-5 2 2 0 1 0-4 0M12 17h.01" }
@@ -260,6 +266,21 @@
     root.querySelector(".modal").addEventListener("click", function(ev){ ev.stopPropagation(); });
   }
 
+  function openSos(){
+    const top = Edu.emergencyContacts.slice(0, 4).map(function(c){
+      const tel = String(c.number).replace(/[^0-9+]/g, "");
+      return `<a class="ec-mini" href="tel:${esc(tel)}"><b>${esc(c.number)}</b><span>${esc(c.label)}</span></a>`;
+    }).join("");
+    showModal(`
+      <div class="modal-title" style="color:#fb7185">Emergency</div>
+      <div class="modal-sub">Call the right number right away.</div>
+      <div class="ec-mini-grid">${top}</div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-act="close-modal">Close</button>
+        <button class="btn btn-primary" data-act="sos-report">Report an incident</button>
+      </div>`);
+  }
+
   function openNotifications(){
     const items = Edu.notifications.slice().sort(function(a,b){ return (b.time||"").localeCompare(a.time||""); });
     const rows = items.map(function(n){
@@ -288,41 +309,38 @@
   }
 
   function openProfile(){
-    const att = Edu.overallAttendance();
-    const mk = Edu.overallMarks();
-    const approvedPts = Edu.activityPoints.filter(function(a){ return a.status === "approved"; }).reduce(function(s,a){ return s + a.points; }, 0);
-    const backlogCounts = { active:0, pending:0, cleared:0 };
-    Edu.backlogs.forEach(function(b){ backlogCounts[b.status] = (backlogCounts[b.status]||0) + 1; });
-    const dueFees = Edu.fees.filter(function(f){ return f.status !== "paid"; }).reduce(function(s,f){ return s + f.amount; }, 0);
     const loginRec = (Edu.logins || {})[Edu.session ? Edu.session.usn : ""];
     const u = Edu.user;
+    const usn = (Edu.session && Edu.session.usn) || u.usn;
     const row = function(label, value){ return `<div class="profile-row"><span class="muted">${label}</span><b>${esc(value)}</b></div>`; };
     showModal(`
       <div class="profile-head">
-        <div class="avatar profile-avatar">AS</div>
-        <div><div class="modal-title">${esc(u.name)}</div><div class="modal-sub">${esc(u.branch)} · ${esc(u.semester)} · ${esc(u.cls)}</div></div>
+        <div class="avatar profile-avatar">${esc(initials(u.name))}</div>
+        <div><div class="modal-title">${esc(u.name)}</div><div class="modal-sub">${esc(u.branch)} · ${esc(u.semester)}</div></div>
       </div>
-      <div class="profile-grid">
-        <div class="profile-block">
-          ${row("USN", (Edu.session && Edu.session.usn) || u.usn)}
-          ${row("Roll No", u.roll)}
-          ${row("Date of Birth", u.dob ? Edu.fmtDate(Edu.dateFromKey(u.dob)) : "—")}
-          ${row("Email", u.email)}
-          ${row("Phone", u.phone)}
-          ${row("Mentor", u.mentor)}
-        </div>
-        <div class="profile-block">
-          <div class="profile-stat"><span>Attendance</span><b>${att.rate}%</b></div>
-          <div class="profile-stat"><span>Average marks</span><b>${mk.avg}% · ${mk.grade.letter}</b></div>
-          <div class="profile-stat"><span>Activity points</span><b>${approvedPts} / ${Edu.activityMax}</b></div>
-          <div class="profile-stat"><span>Backlogs</span><b>${backlogCounts.active} active · ${backlogCounts.pending} pending · ${backlogCounts.cleared} cleared</b></div>
-          <div class="profile-stat"><span>Fees due</span><b>₹${dueFees.toLocaleString("en-IN")}</b></div>
-          <div class="profile-stat"><span>Sign-ins on this device</span><b>${loginRec ? loginRec.count : 1}</b></div>
-        </div>
+      <div class="profile-block" style="margin-bottom:14px">
+        ${row("USN", usn)}
+        ${row("Name", u.name)}
+        ${row("Date of Birth", u.dob ? Edu.fmtDate(Edu.dateFromKey(u.dob)) : "—")}
+        ${row("Email", u.email)}
+        ${row("Phone", u.phone)}
+        ${row("Sign-ins on this device", loginRec ? loginRec.count : 1)}
       </div>
-      <div class="modal-foot">
-        <button class="btn btn-ghost" data-act="logout">Log out</button>
-        <button class="btn btn-primary" data-act="close-modal">Done</button>
+      <div class="profile-block">
+        <div class="profile-section-title">Manage account</div>
+        <form id="form-profile" data-type="profile" class="form-grid" style="margin-top:12px">
+          <div class="form-grid-2">
+            <div class="field"><label>Email</label><input name="email" type="email" value="${esc(u.email)}" required/></div>
+            <div class="field"><label>Phone</label><input name="phone" value="${esc(u.phone)}" required/></div>
+            <div class="field"><label>Name (locked)</label><input value="${esc(u.name)}" disabled/></div>
+            <div class="field"><label>USN (locked)</label><input value="${esc(usn)}" disabled/></div>
+          </div>
+          <div class="muted-note">Name and USN can only be changed by the college office.</div>
+          <div class="modal-foot">
+            <button class="btn btn-ghost" type="button" data-act="logout">Log out</button>
+            <button class="btn btn-primary" type="submit">Save changes</button>
+          </div>
+        </form>
       </div>`);
   }
 
@@ -1452,6 +1470,117 @@
       <div class="doc-list">${rows}</div>`;
   }
 
+  /* ---------------- faculty appointments ---------------- */
+  function renderAppointments(){
+    const stMap = { confirmed:["green","Confirmed"], pending:["amber","Pending"], cancelled:["red","Cancelled"] };
+    const rows = Edu.appointments.slice().sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); }).map(function(a){
+      const d = Edu.dateFromKey(a.date);
+      const st = stMap[a.status] || ["neutral", a.status];
+      return `<div class="card appt-card">
+        <div class="proctor-date"><span class="proctor-day">${d.getDate()}</span><span class="proctor-mon">${d.toLocaleDateString("en-US",{month:"short"})}</span></div>
+        <div class="appt-main">
+          <div class="appt-title">${esc(a.faculty)} <span class="muted small">· ${esc(a.subject)}</span></div>
+          <div class="appt-meta">${esc(a.purpose)} · ${esc(a.mode)} · ${esc(a.slot)}<br/>${esc(a.requester)}</div>
+        </div>
+        <span class="pill ${st[0]}">${st[1]}</span>
+        ${a.status !== "cancelled" ? `<button class="btn btn-ghost btn-sm" data-act="cancel-appt" data-id="${a.id}">Cancel</button>` : ""}
+      </div>`;
+    }).join("");
+    return `
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Book an Appointment</div><div class="card-sub">Students and parents can request a meeting with faculty.</div></div></div>
+        <form id="form-appointment" class="form-grid" data-type="appointment">
+          <div class="form-grid-2">
+            <div class="field"><label>Faculty</label><select name="faculty">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(Edu.TEACHERS[s].name)}|${esc(s)}">${esc(Edu.TEACHERS[s].name)} (${esc(s)})</option>`; }).join("")}</select></div>
+            <div class="field"><label>Requested by</label><select name="requester"><option value="Aarav Sharma (Student)">Student · Aarav Sharma</option><option value="Parents of Aarav Sharma">Parent</option></select></div>
+            <div class="field"><label>Purpose</label><select name="purpose"><option>Academic advising</option><option>Project guidance</option><option>Attendance / marks discussion</option><option>Counselling</option><option>Parent-teacher meeting</option></select></div>
+            <div class="field"><label>Mode</label><select name="mode"><option>In person</option><option>Online</option></select></div>
+            <div class="field"><label>Date</label><input name="date" type="date" required min="${Edu.todayKey()}"/></div>
+            <div class="field"><label>Time slot</label><select name="slot">${Edu.slots.map(function(s){ return `<option>${s}</option>`; }).join("")}</select></div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Request Booking</button></div>
+        </form>
+      </div>
+      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">My Bookings</div><span class="badge neutral">${Edu.appointments.length} total</span></div>
+      <div class="appt-list">${rows}</div>`;
+  }
+
+  /* ---------------- lost & found ---------------- */
+  function renderLostFound(){
+    const rows = Edu.lostfound.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }).map(function(x){
+      const lost = x.type === "Lost";
+      return `<div class="card lf-card">
+        <span class="lf-icon ${lost ? "lost" : "found"}">${lost ? "?" : "✓"}</span>
+        <div class="lf-main">
+          <div class="lf-title">${esc(x.item)} ${x.status === "claimed" ? '<span class="pill green">Returned</span>' : `<span class="pill ${lost ? "red" : "green"}">${lost ? "Lost" : "Found"}</span>`}</div>
+          <div class="lf-meta">${esc(x.place)} · ${Edu.fmtDate(Edu.dateFromKey(x.date))} · ${esc(x.contact)}</div>
+          <div class="lf-desc">${esc(x.desc)}</div>
+        </div>
+        ${x.status !== "claimed" ? `<button class="btn btn-ghost btn-sm" data-act="claim-lf" data-id="${x.id}">${lost ? "I found this" : "This is mine"}</button>` : ""}
+      </div>`;
+    }).join("");
+    return `
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Report an Item</div><div class="card-sub">Lost something or found something? Post it here.</div></div></div>
+        <form id="form-lostfound" class="form-grid" data-type="lostfound">
+          <div class="form-grid-2">
+            <div class="field"><label>Type</label><select name="ltype"><option>Lost</option><option>Found</option></select></div>
+            <div class="field"><label>Item</label><input name="item" required placeholder="e.g. Black water bottle"/></div>
+            <div class="field"><label>Place</label><input name="place" required placeholder="e.g. Library 2nd floor"/></div>
+            <div class="field"><label>Contact</label><input name="contact" required placeholder="your email or phone"/></div>
+            <div class="field field-span-2"><label>Description</label><textarea name="desc" required placeholder="Colour, brand, where you last saw it..."></textarea></div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Post Item</button></div>
+        </form>
+      </div>
+      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">Campus Items</div><span class="badge neutral">${Edu.lostfound.length} posts</span></div>
+      <div class="lf-list">${rows}</div>`;
+  }
+
+  /* ---------------- emergency assistance ---------------- */
+  function renderEmergency(){
+    const contacts = Edu.emergencyContacts.map(function(c){
+      const tel = String(c.number).replace(/[^0-9+]/g, "");
+      return `<a class="card ec-card ${c.type === "national" ? "national" : ""}" href="tel:${esc(tel)}">
+        <div class="ec-number">${esc(c.number)}</div>
+        <div class="ec-label">${esc(c.label)}</div>
+        <div class="ec-hint">${esc(c.hint)}</div>
+        <span class="ec-call">Call</span>
+      </a>`;
+    }).join("");
+    const reports = Edu.emergencyReports.slice().map(function(r){
+      const st = r.status === "handled" ? ["green","Handled"] : ["red","Reported"];
+      return `<div class="card griev-row">
+        <div class="griev-main"><div class="griev-title">${esc(r.etype)} · ${esc(r.place)} <span class="muted small">· ${Edu.fmtDate(Edu.dateFromKey(r.date))}</span></div><div class="griev-text">${esc(r.desc)}</div></div>
+        <span class="pill ${st[0]}">${st[1]}</span>
+      </div>`;
+    }).join("");
+    return `
+      <div class="card sos-banner">
+        <div class="sos-left">
+          <div class="sos-title">In an emergency, call first</div>
+          <div class="sos-sub">Campus Security +91 80 2216 8100 · Ambulance 108 · Police 100</div>
+        </div>
+        <button class="btn sos-btn" data-act="sos">SOS · Get help</button>
+      </div>
+      <div class="ec-grid">${contacts}</div>
+      <div class="split-grid">
+        <div class="card form-card">
+          <div class="card-head"><div><div class="card-title">Report an Incident</div><div class="card-sub">Security is alerted instantly in a real deployment.</div></div></div>
+          <form id="form-emergency" class="form-grid" data-type="emergency">
+            <div class="field"><label>Type</label><select name="etype"><option>Medical</option><option>Fire</option><option>Safety / Harassment</option><option>Accident</option><option>Other</option></select></div>
+            <div class="field"><label>Location</label><input name="place" required placeholder="e.g. Canteen, Block C hostel"/></div>
+            <div class="field"><label>What happened?</label><textarea name="desc" required placeholder="Describe the situation briefly."></textarea></div>
+            <div class="modal-foot"><button class="btn btn-primary" type="submit">Report Incident</button></div>
+          </form>
+        </div>
+        <div class="stack">
+          <div class="card-head" style="margin:4px 2px 0"><div class="card-title">My Incident Reports</div></div>
+          ${reports || '<div class="card empty">No incident reports yet.</div>'}
+        </div>
+      </div>`;
+  }
+
   const renderers = {
     dashboard: renderDashboard,
     attendance: renderAttendance,
@@ -1473,7 +1602,10 @@
     network: renderNetwork,
     market: renderMarket,
     grievance: renderGrievance,
-    documents: renderDocuments
+    documents: renderDocuments,
+    appointments: renderAppointments,
+    lostfound: renderLostFound,
+    emergency: renderEmergency
   };
 
   function setView(name){
@@ -1697,6 +1829,29 @@
       toast(doc ? doc.name + " · demo download" : "Document not found");
       return;
     }
+    if(act === "cancel-appt"){
+      const apt = Edu.appointments.find(function(x){ return x.id === id; });
+      if(apt){ apt.status = "cancelled"; Edu.save(); toast("Booking cancelled"); setView("appointments"); }
+      return;
+    }
+    if(act === "claim-lf"){
+      const item = Edu.lostfound.find(function(x){ return x.id === id; });
+      if(item){ item.status = "claimed"; Edu.save(); toast("Marked as returned · contact " + item.contact); setView("lostfound"); }
+      return;
+    }
+    if(act === "sos"){
+      openSos();
+      return;
+    }
+    if(act === "sos-report"){
+      closeModal();
+      const sosForm = document.getElementById("form-emergency");
+      if(sosForm){
+        sosForm.scrollIntoView({ behavior: "smooth", block: "center" });
+        sosForm.querySelector("select").focus();
+      }
+      return;
+    }
     if(act === "open-note"){
       const note = Edu.notes.find(function(n){ return n.id === id; });
       toast(note ? note.title + " · demo file preview" : "Note not found");
@@ -1824,6 +1979,58 @@
       Edu.save();
       toast("Concern submitted — your teacher will review it");
       setView("help");
+      return;
+    }
+    if(type === "profile"){
+      const email = form.querySelector('[name="email"]').value.trim();
+      const phone = form.querySelector('[name="phone"]').value.trim();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast("Enter a valid email address"); return; }
+      if(phone.replace(/[^0-9]/g, "").length < 8){ toast("Enter a valid phone number"); return; }
+      Edu.user.email = email;
+      Edu.user.phone = phone;
+      Edu.save();
+      toast("Account details updated");
+      openProfile();
+      return;
+    }
+    if(type === "appointment"){
+      const fac = form.querySelector('[name="faculty"]').value.split("|");
+      const requester = form.querySelector('[name="requester"]').value;
+      const purpose = form.querySelector('[name="purpose"]').value;
+      const mode = form.querySelector('[name="mode"]').value;
+      const date = form.querySelector('[name="date"]').value;
+      const slot = form.querySelector('[name="slot"]').value;
+      if(!date || date < Edu.todayKey()){ toast("Choose a valid upcoming date"); return; }
+      Edu.appointments.unshift({ id:"apt"+Date.now(), faculty:fac[0], subject:fac[1], date:date, slot:slot, purpose:purpose, mode:mode, requester:requester, status:"pending" });
+      Edu.save();
+      notify("Appointment requested", fac[0] + " · " + purpose + " · " + Edu.fmtDate(Edu.dateFromKey(date)), "appointments");
+      toast("Booking requested · " + fac[0]);
+      setView("appointments");
+      return;
+    }
+    if(type === "lostfound"){
+      const ltype = form.querySelector('[name="ltype"]').value;
+      const item = form.querySelector('[name="item"]').value.trim();
+      const place = form.querySelector('[name="place"]').value.trim();
+      const contact = form.querySelector('[name="contact"]').value.trim();
+      const desc = form.querySelector('[name="desc"]').value.trim();
+      if(!item || !place || !contact || !desc){ toast("Please fill in all fields"); return; }
+      Edu.lostfound.unshift({ id:"lf"+Date.now(), type:ltype, item:item, desc:desc, place:place, date:Edu.todayKey(), contact:contact, status:"open" });
+      Edu.save();
+      toast(ltype + " item posted");
+      setView("lostfound");
+      return;
+    }
+    if(type === "emergency"){
+      const etype = form.querySelector('[name="etype"]').value;
+      const place = form.querySelector('[name="place"]').value.trim();
+      const desc = form.querySelector('[name="desc"]').value.trim();
+      if(!place || !desc){ toast("Please fill in the location and description"); return; }
+      Edu.emergencyReports.unshift({ id:"er"+Date.now(), etype:etype, place:place, desc:desc, date:Edu.todayKey(), status:"reported" });
+      Edu.save();
+      notify("Emergency reported", etype + " · " + place, "emergency");
+      toast("Reported · campus security notified (demo)");
+      setView("emergency");
       return;
     }
     if(type === "chat"){

@@ -443,6 +443,34 @@ Edu.collegeDocs = [
     text:"Even semester starts in January, midterms are in March, and finals in May. Odd semester starts in July, midterms in September, and finals in November. Holidays are published in the Holiday List section. Results are announced 30 days after finals." }
 ];
 
+/* ---------------- faculty appointments ---------------- */
+Edu.slots = ["09:00 AM", "10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM", "04:00 PM"];
+Edu.appointments = [
+  { id:"apt1", faculty:"Dr. Priya Nair", subject:"Mathematics", date: Edu.keyFromNow(2), slot:"10:00 AM", purpose:"Academic advising", mode:"In person", requester:"Aarav Sharma (Student)", status:"confirmed" },
+  { id:"apt2", faculty:"Prof. Anil Kumar", subject:"Computer Science", date: Edu.keyFromNow(5), slot:"03:00 PM", purpose:"Project guidance", mode:"Online", requester:"Parents of Aarav Sharma", status:"pending" }
+];
+
+/* ---------------- lost & found ---------------- */
+Edu.lostfound = [
+  { id:"lf1", type:"Lost", item:"Black Bluetooth Earphones", desc:"Boat earphones in a black case, left in the library.", place:"Library · 2nd floor", date: Edu.keyFromNow(-2), contact:"aarav.sharma@college.edu", status:"open" },
+  { id:"lf2", type:"Found", item:"Student ID Card", desc:"ID card found near the canteen counter.", place:"Canteen", date: Edu.keyFromNow(-1), contact:"canteen@college.edu", status:"open" },
+  { id:"lf3", type:"Found", item:"Scientific Calculator", desc:"Casio fx-991 with a name sticker starting with 'R'.", place:"Room B-204", date: Edu.keyFromNow(-4), contact:"sneha.k@college.edu", status:"claimed" }
+];
+
+/* ---------------- emergency assistance ---------------- */
+Edu.emergencyContacts = [
+  { id:"ec1", label:"Campus Security", number:"+91 80 2216 8100", hint:"Main gate control room · 24×7", type:"college" },
+  { id:"ec2", label:"Campus Medical Room", number:"+91 80 2216 8111", hint:"Ground floor, Admin block", type:"college" },
+  { id:"ec3", label:"Ambulance", number:"108", hint:"National emergency ambulance", type:"national" },
+  { id:"ec4", label:"Police", number:"100", hint:"National police helpline", type:"national" },
+  { id:"ec5", label:"Fire & Rescue", number:"101", hint:"National fire helpline", type:"national" },
+  { id:"ec6", label:"Women's Helpline", number:"1091", hint:"24×7 women's safety", type:"national" },
+  { id:"ec7", label:"Anti-Ragging Helpline", number:"1800 180 5522", hint:"UGC national helpline", type:"national" },
+  { id:"ec8", label:"Hostel Warden", number:"+91 98450 12345", hint:"Boys hostel · Block C", type:"college" }
+];
+
+Edu.emergencyReports = [];
+
 /* ---------------- chat ---------------- */
 Edu.chat = [];
 
@@ -480,6 +508,8 @@ Edu.save = function(){
       notifications: Edu.notifications, logins: Edu.logins, session: Edu.session,
       resources: Edu.resources, developers: Edu.developers, books: Edu.books,
       grievances: Edu.grievances, documents: Edu.documents,
+      appointments: Edu.appointments, lostfound: Edu.lostfound, emergencyReports: Edu.emergencyReports,
+      userEmail: Edu.user.email, userPhone: Edu.user.phone,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
       concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
       notesSubject: Edu.state.notesSubject,
@@ -517,6 +547,11 @@ Edu.load = function(){
       if(s.books) Edu.books = s.books;
       if(s.grievances) Edu.grievances = s.grievances;
       if(s.documents) Edu.documents = s.documents;
+      if(s.appointments) Edu.appointments = s.appointments;
+      if(s.lostfound) Edu.lostfound = s.lostfound;
+      if(s.emergencyReports) Edu.emergencyReports = s.emergencyReports;
+      if(s.userEmail) Edu.user.email = s.userEmail;
+      if(s.userPhone) Edu.user.phone = s.userPhone;
       if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;
       if(s.papersSubject) Edu.state.papersSubject = s.papersSubject;
       if(s.marketFilter) Edu.state.marketFilter = s.marketFilter;
