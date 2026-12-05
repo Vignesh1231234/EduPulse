@@ -10,6 +10,15 @@ Edu.SUBJECTS = [
   "History"
 ];
 
+Edu.TEACHERS = {
+  "Mathematics":      { name: "Dr. Priya Nair",    email: "priya.nair@college.edu" },
+  "Physics":          { name: "Prof. Rajesh Iyer", email: "rajesh.iyer@college.edu" },
+  "Chemistry":        { name: "Dr. Meera Kulkarni",email: "meera.k@college.edu" },
+  "Computer Science": { name: "Prof. Anil Kumar",  email: "anil.kumar@college.edu" },
+  "English":          { name: "Ms. Sarah Thomas",  email: "sarah.t@college.edu" },
+  "History":          { name: "Dr. Vikram Rao",    email: "vikram.rao@college.edu" }
+};
+
 Edu.user = {
   name: "Aarav Sharma",
   roll: "CS-2024-087",
@@ -21,7 +30,10 @@ Edu.state = {
   subject: "Mathematics",
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   selected: null,
-  assignFilter: "all"
+  assignFilter: "all",
+  concernFilter: "all",
+  certFilter: "all",
+  feesFilter: "all"
 };
 
 /* ---------------- date helpers ---------------- */
@@ -86,25 +98,27 @@ Edu.setStatus = setStatus;
 
 function subjectStats(sub){
   const map = Edu.att[sub] || {};
-  let p=0,l=0,a=0,t=0;
+  let p=0,l=0,a=0,ml=0,t=0;
   for(const dk in map){
     if(dk > todayKey()) continue;
     const st = map[dk];
-    if(st!=="P" && st!=="L" && st!=="A") continue;
+    if(st!=="P" && st!=="L" && st!=="A" && st!=="ML") continue;
     t++;
-    if(st==="P") p++; else if(st==="L") l++; else a++;
+    if(st==="P") p++; else if(st==="L") l++; else if(st==="ML") ml++; else a++;
   }
-  const rate = (t>0 && p+a>0) ? Math.round((100*p)/(p+a)) : 0;
-  return { present:p, late:l, absent:a, total:t, rate: rate };
+  const attended = p + ml; // medical leave counts as excused/present
+  const rate = (t>0 && (attended+a)>0) ? Math.round((100*attended)/(attended+a)) : 0;
+  return { present:p, late:l, absent:a, medical:ml, total:t, rate: rate };
 }
 Edu.getSubjectStats = subjectStats;
 Edu.subjectStats = subjectStats;
 
 Edu.overallAttendance = function(){
-  let p=0,l=0,a=0,t=0;
-  Edu.SUBJECTS.forEach(sub=>{ const s = subjectStats(sub); p+=s.present; l+=s.late; a+=s.absent; t+=s.total; });
-  const rate = (t>0 && p+a>0) ? Math.round((100*p)/(p+a)) : 0;
-  return { present:p, late:l, absent:a, total:t, rate: rate };
+  let p=0,l=0,a=0,ml=0,t=0;
+  Edu.SUBJECTS.forEach(sub=>{ const s = subjectStats(sub); p+=s.present; l+=s.late; a+=s.absent; ml+=(s.medical||0); t+=s.total; });
+  const attended = p + ml;
+  const rate = (t>0 && (attended+a)>0) ? Math.round((100*attended)/(attended+a)) : 0;
+  return { present:p, late:l, absent:a, medical:ml, total:t, rate: rate };
 };
 
 Edu.attTrend = function(days){
@@ -115,7 +129,7 @@ Edu.attTrend = function(days){
     const d = addDays(now,-i);
     const dk = dateKey(d);
     let p=0,a=0;
-    Edu.SUBJECTS.forEach(sub=>{ const st=(Edu.att[sub]||{})[dk]; if(st==="P") p++; else if(st==="A") a++; });
+    Edu.SUBJECTS.forEach(sub=>{ const st=(Edu.att[sub]||{})[dk]; if(st==="P" || st==="ML") p++; else if(st==="A") a++; });
     out.push({ key:dk, label: fmtShort(d), value: (p+a)>0 ? Math.round((100*p)/(p+a)) : 0 });
   }
   return out;
@@ -206,6 +220,47 @@ Edu.projects = [
   }
 ];
 
+/* ---------------- help centre / concerns ---------------- */
+Edu.concerns = [
+  { id:"c1", category:"Attendance", subject:"Mathematics", message:"My attendance for Nov 28 was marked absent but I was present.", status:"open", created: Edu.keyFromNow(-3), response:"" },
+  { id:"c2", category:"Marks", subject:"Physics", message:"Midsem marks show 71 but my paper total is 74. Please verify.", status:"in_review", created: Edu.keyFromNow(-5), response:"Forwarded to Prof. Rajesh Iyer for verification." }
+];
+
+/* ---------------- fees ---------------- */
+Edu.fees = [
+  { id:"f1", title:"Tuition Fee (Semester 6)", amount: 45000, due: Edu.keyFromNow(10), status:"pending", category:"Tuition" },
+  { id:"f2", title:"Exam Fee", amount: 2500, due: Edu.keyFromNow(5), status:"pending", category:"Exam" },
+  { id:"f3", title:"ID Card Replacement", amount: 300, due: Edu.keyFromNow(-2), status:"pending", category:"ID Card" },
+  { id:"f4", title:"Library Fine", amount: 150, due: Edu.keyFromNow(7), status:"pending", category:"Library" },
+  { id:"f5", title:"Lab Fee (Computer Science)", amount: 1800, due: Edu.keyFromNow(-15), status:"paid", category:"Lab", paidOn: Edu.keyFromNow(-18), receipt:"RCPT-10021" }
+];
+
+/* ---------------- medical certificates ---------------- */
+Edu.medicalCerts = [
+  { id:"m1", subject:"All Subjects", from: Edu.keyFromNow(-10), to: Edu.keyFromNow(-9), reason:"Fever and cold", fileName:"medical-note-nov.pdf", status:"approved", reviewedBy:"Dr. Priya Nair", note:"Approved. Attendance updated.", submittedOn: Edu.keyFromNow(-9) }
+];
+
+Edu.applyMedicalLeave = function(cert){
+  const from = cert.from;
+  const to = cert.to;
+  const subs = cert.subject === "All Subjects" ? Edu.SUBJECTS.slice() : [cert.subject];
+  subs.forEach(function(sub){
+    if(!Edu.att[sub]) Edu.att[sub] = {};
+    let d = Edu.dateFromKey(from);
+    const end = Edu.dateFromKey(to);
+    while(d <= end){
+      const dk = Edu.dateKey(d);
+      const day = d.getDay();
+      if(day !== 0 && day !== 6){
+        const cur = Edu.att[sub][dk];
+        if(cur !== "P") Edu.att[sub][dk] = "ML"; // sick days are excused unless already marked present
+      }
+      d.setDate(d.getDate()+1);
+    }
+  });
+  Edu.save();
+};
+
 /* ---------------- persistence ---------------- */
 const LS_KEY = "edupulse-state-v1";
 
@@ -213,7 +268,9 @@ Edu.save = function(){
   try{
     localStorage.setItem(LS_KEY, JSON.stringify({
       att: Edu.att, marks: Edu.marks, assignments: Edu.assignments, projects: Edu.projects,
-      subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter
+      concerns: Edu.concerns, fees: Edu.fees, medicalCerts: Edu.medicalCerts,
+      subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
+      concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter
     }));
   }catch(e){
     console.warn("[EduPulse] localStorage save failed:", e.message);
@@ -229,8 +286,14 @@ Edu.load = function(){
       if(s.marks) Edu.marks = s.marks;
       if(s.assignments) Edu.assignments = s.assignments;
       if(s.projects) Edu.projects = s.projects;
+      if(s.concerns) Edu.concerns = s.concerns;
+      if(s.fees) Edu.fees = s.fees;
+      if(s.medicalCerts) Edu.medicalCerts = s.medicalCerts;
       if(s.subject) Edu.state.subject = s.subject;
       if(s.assignFilter) Edu.state.assignFilter = s.assignFilter;
+      if(s.concernFilter) Edu.state.concernFilter = s.concernFilter;
+      if(s.certFilter) Edu.state.certFilter = s.certFilter;
+      if(s.feesFilter) Edu.state.feesFilter = s.feesFilter;
       if(s.monthKey){ const p = s.monthKey.split("-").map(Number); Edu.state.month = new Date(p[0], p[1]-1, 1); }
     }
   }catch(e){

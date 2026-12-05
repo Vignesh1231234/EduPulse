@@ -5,7 +5,10 @@
     attendance: { title: "Attendance", sub: "Track and manage your class attendance." },
     marks: { title: "Marks", sub: "Exams, scores and academic performance." },
     assignments: { title: "Assignments", sub: "Homework, projects and deadlines." },
-    projects: { title: "Projects", sub: "Collaborate and track your work." }
+    projects: { title: "Projects", sub: "Collaborate and track your work." },
+    fees: { title: "Fees", sub: "View and pay your college fees securely." },
+    help: { title: "Help Centre", sub: "Raise concerns and get support from your teachers." },
+    medical: { title: "Medical Certificates", sub: "Upload medical certificates for teacher approval." }
   };
 
   const NAV_ITEMS = [
@@ -13,7 +16,10 @@
     { path: "/attendance", label: "Attendance", icon: "M3 4h18v16H3zM16 2v4M8 2v4M3 10h18" },
     { path: "/marks", label: "Marks", icon: "M12 2l8.5 4.5L12 11 3.5 6.5 12 2zM5 12v6c0 2.5 2.5 4 7 4s7-1.5 7-4v-6" },
     { path: "/assignments", label: "Assignments", icon: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2v4M16 2v4" },
-    { path: "/projects", label: "Projects", icon: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5" }
+    { path: "/projects", label: "Projects", icon: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5" },
+    { path: "/fees", label: "Fees", icon: "M3 7h18M3 11h18M5 7l2 10h10l2-10M9 15h6" },
+    { path: "/medical", label: "Medical Certificates", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15h6M12 12v6" },
+    { path: "/help", label: "Help Centre", icon: "M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10zm0-6v-1a3 3 0 0 0 2-5 2 2 0 1 0-4 0M12 17h.01" }
   ];
 
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
@@ -58,12 +64,30 @@
           <div class="field"><label>Task Title</label><input name="title" required placeholder="e.g. Write unit tests"/></div>
           <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Add Task</button></div>
         </form>`;
+    } else if(type === "pay-fee"){
+      const fee = Edu.fees.find(function(x){ return x.id === Edu.state.payFeeId; });
+      if(!fee) return;
+      html = `<div class="modal-title">Pay Fee</div><div class="modal-sub">Secure checkout (demo)</div>
+        <div class="card" style="margin:14px 0; padding:16px; background:rgba(139,92,246,.07); border-color:rgba(139,92,246,.25)">
+          <div class="fee-title">${esc(fee.title)}</div>
+          <div class="fee-meta"><span class="subject-tag">${esc(fee.category || "Fee")}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(fee.due))}</span></div>
+          <div class="fee-amount due" style="margin-top:10px">₹${Number(fee.amount||0).toLocaleString("en-IN")}</div>
+        </div>
+        <div class="field"><label>Payment method</label>
+          <select id="pay-method">
+            <option value="upi">UPI</option>
+            <option value="card">Debit / Credit Card</option>
+            <option value="netbanking">Net Banking</option>
+          </select>
+        </div>
+        <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="close-modal">Cancel</button><button type="button" class="btn btn-primary" data-act="confirm-pay" data-id="${fee.id}">Pay ₹${Number(fee.amount||0).toLocaleString("en-IN")}</button></div>`;
     }
     const root = document.getElementById("modalRoot");
     root.innerHTML = `<div class="modal-overlay" data-act="close-modal"><div class="modal"><div class="modal-inner">${html}</div></div></div>`;
     const modalEl = root.querySelector(".modal");
     modalEl.addEventListener("click", function(ev){ ev.stopPropagation(); });
-    root.querySelector("form").addEventListener("submit", function(ev){ ev.preventDefault(); });
+    const form = root.querySelector("form");
+    if(form) form.addEventListener("submit", function(ev){ ev.preventDefault(); });
   }
   function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
 
@@ -219,9 +243,11 @@
     const breakdown = [
       { label:"Present", val:stats.present, color:"#10b981" },
       { label:"Late", val:stats.late, color:"#f59e0b" },
-      { label:"Absent", val:stats.absent, color:"#f43f5e" }
+      { label:"Absent", val:stats.absent, color:"#f43f5e" },
+      { label:"Medical Leave", val:stats.medical||0, color:"#3b82f6" }
     ];
 
+    const teacher = Edu.TEACHERS[sub] || { name: "TBA", email: "" };
     return `
       <div class="stack">
         <div class="subject-chips">
@@ -250,11 +276,12 @@
               <span class="cal-legend"><span class="legend-dot" style="background:#10b981"></span> Present</span>
               <span class="cal-legend"><span class="legend-dot" style="background:#f59e0b"></span> Late</span>
               <span class="cal-legend"><span class="legend-dot" style="background:#f43f5e"></span> Absent</span>
+              <span class="cal-legend"><span class="legend-dot" style="background:#3b82f6"></span> Medical Leave</span>
             </div>
           </div>
           <div class="stack" style="gap:20px">
             <div class="card">
-              <div class="card-head"><div><div class="card-title">Attendance</div><div class="card-sub">${esc(sub)}</div></div></div>
+              <div class="card-head"><div><div class="card-title">Attendance</div><div class="card-sub">${esc(sub)} · ${esc(teacher.name)}</div></div></div>
               <div id="attDonut"></div>
             </div>
             <div class="card">
@@ -272,13 +299,23 @@
         </div>
         ${markPanel}
         <div class="card">
-          <div class="card-head"><div><div class="card-title">Subject Overview</div><div class="card-sub">Aggregated stats</div></div></div>
+          <div class="card-head"><div><div class="card-title">Subject Overview</div><div class="card-sub">Aggregated stats · ${esc(teacher.name)}</div></div></div>
           <div class="att-stats-grid">
             <div class="att-stat"><div class="v">${stats.total}</div><div class="l">Classes</div></div>
             <div class="att-stat"><div class="v" style="color:#34d399">${stats.present}</div><div class="l">Present</div></div>
             <div class="att-stat"><div class="v" style="color:#fbbf24">${stats.late}</div><div class="l">Late</div></div>
             <div class="att-stat"><div class="v" style="color:#fb7185">${stats.absent}</div><div class="l">Absent</div></div>
+            <div class="att-stat"><div class="v" style="color:#60a5fa">${stats.medical||0}</div><div class="l">Medical</div></div>
             <div class="att-stat"><div class="v" style="color:${rateColor}">${stats.rate}%</div><div class="l">Attendance</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Subject Teachers</div><div class="card-sub">Contact your subject teachers</div></div></div>
+          <div class="teacher-list">
+            ${Edu.SUBJECTS.map(function(s){
+              const t = Edu.TEACHERS[s] || { name:"TBA", email:"" };
+              return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">${esc(s)}</div><div class="teacher-name">${esc(t.name)}</div></div><div class="teacher-email">${esc(t.email)}</div></div>`;
+            }).join("")}
           </div>
         </div>
       </div>
@@ -395,16 +432,202 @@
     return `<div class="proj-grid">${cards}</div>`;
   }
 
+  /* ---------------- fees ---------------- */
+  function renderFees(){
+    const f = Edu.state.feesFilter || "all";
+    const today = Edu.todayKey();
+    function feeStatus(x){ return x.status === "paid" ? "paid" : (x.due < today ? "overdue" : "pending"); }
+    const list = Edu.fees.filter(function(x){ const st = feeStatus(x); return f === "all" ? true : st === f; }).sort(function(a,b){ return a.due.localeCompare(b.due); });
+    const totalDue = Edu.fees.filter(function(x){ return x.status !== "paid"; }).reduce(function(s,x){ return s + (x.amount||0); }, 0);
+    const totalPaid = Edu.fees.filter(function(x){ return x.status === "paid"; }).reduce(function(s,x){ return s + (x.amount||0); }, 0);
+    const pendingCount = Edu.fees.filter(function(x){ return x.status !== "paid"; }).length;
+    const filters = [["all","All"],["pending","Pending"],["overdue","Overdue"],["paid","Paid"]];
+    const rows = list.map(function(x){
+      const st = feeStatus(x);
+      const badgeMap = { pending:["amber","Pending"], overdue:["red","Overdue"], paid:["green","Paid"] };
+      const b = badgeMap[st] || ["neutral", st];
+      return `<div class="card fee-row">
+        <div class="fee-main">
+          <div class="fee-title">${esc(x.title)}</div>
+          <div class="fee-meta">
+            <span class="subject-tag">${esc(x.category || "Fee")}</span>
+            <span>·</span>
+            <span>Due ${Edu.fmtDate(Edu.dateFromKey(x.due))}</span>
+            ${x.status === "paid" && x.paidOn ? `<span>·</span><span>Paid ${Edu.fmtDate(Edu.dateFromKey(x.paidOn))}</span>` : ""}
+            ${x.receipt ? `<span>·</span><span>Receipt ${esc(x.receipt)}</span>` : ""}
+          </div>
+        </div>
+        <div class="fee-amount ${x.status === 'paid' ? 'paid' : 'due'}">₹${Number(x.amount||0).toLocaleString("en-IN")}</div>
+        <span class="badge ${b[0]}"><i></i>${b[1]}</span>
+        <div class="fee-actions">
+          ${x.status !== "paid" ? `<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}">Pay now</button>` : `<span class="pill green">Receipt saved</span>`}
+        </div>
+      </div>`;
+    }).join("");
+
+    return `
+      <div class="stat-grid">
+        <div class="card stat-card"><div class="stat-icon si-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 11h18M5 7l2 10h10l2-10"/></svg></div><div class="stat-meta"><div class="stat-label">Total Due</div><div class="stat-value">₹${totalDue.toLocaleString("en-IN")}</div><div class="stat-sub">${pendingCount} item(s) pending</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Total Paid</div><div class="stat-value">₹${totalPaid.toLocaleString("en-IN")}</div><div class="stat-sub">Receipts stored locally</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Next Due</div><div class="stat-value">${pendingCount ? Edu.fmtShort(Edu.dateFromKey(Edu.fees.filter(function(x){return x.status!=='paid';}).sort(function(a,b){return a.due.localeCompare(b.due);})[0].due)) : "—"}</div><div class="stat-sub">Stay on track to avoid late fees</div></div></div>
+      </div>
+      <div class="filter-row">
+        ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="fees-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+      </div>
+      <div class="fee-list">${rows || '<div class="card empty">No fees in this view.</div>'}</div>
+      <div class="card"><div class="muted-note">Payments shown here are a demo flow (no real money is charged). When a real payment gateway is connected, receipts and status will be confirmed by the backend.</div></div>
+    `;
+  }
+
+  /* ---------------- help centre ---------------- */
+  function renderHelp(){
+    const f = Edu.state.concernFilter || "all";
+    const list = Edu.concerns.filter(function(c){ return f === "all" ? true : c.status === f; }).slice().sort(function(a,b){ return (b.created||"").localeCompare(a.created||""); });
+    const filters = [["all","All"],["open","Open"],["in_review","In Review"],["resolved","Resolved"]];
+    const statusBadge = function(s){
+      const map = { open:["red","Open"], in_review:["amber","In Review"], resolved:["green","Resolved"] };
+      const b = map[s] || ["neutral", s];
+      return `<span class="badge ${b[0]}"><i></i>${b[1]}</span>`;
+    };
+    const rows = list.map(function(c){
+      const teacher = Edu.TEACHERS[c.subject] ? Edu.TEACHERS[c.subject].name : "Student Office";
+      return `<div class="card help-row">
+        <div class="help-main">
+          <div class="help-title">${esc(c.category)} issue · ${esc(c.subject)}</div>
+          <div class="help-meta">
+            <span class="subject-tag">${esc(c.subject)}</span>
+            <span>·</span><span>Teacher: ${esc(teacher)}</span>
+            <span>·</span><span>Raised ${Edu.fmtDate(Edu.dateFromKey(c.created))}</span>
+          </div>
+          <div class="help-msg">${esc(c.message)}</div>
+          ${c.response ? `<div class="help-response"><b>Response:</b> ${esc(c.response)}</div>` : `<div class="muted-note">No response yet. Your concern has been shared with the concerned teacher.</div>`}
+        </div>
+        ${statusBadge(c.status)}
+      </div>`;
+    }).join("");
+
+    return `
+      <div class="card form-card">
+        <div class="card-head">
+          <div><div class="card-title">Raise a Concern</div><div class="card-sub">Report attendance issues, marks not updated, or any correction needed.</div></div>
+        </div>
+        <form id="form-concern" class="form-grid" data-type="concern">
+          <div class="form-grid-2">
+            <div class="field"><label>Category</label>
+              <select name="category" required>
+                <option value="Attendance">Attendance</option>
+                <option value="Marks">Marks not updated / wrong</option>
+                <option value="Assignment">Assignment</option>
+                <option value="Fees">Fees</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field"><label>Subject</label>
+              <select name="subject" required>
+                ${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}">${esc(s)} (${esc((Edu.TEACHERS[s]||{}).name || "TBA")})</option>`; }).join("")}
+                <option value="General">General / Not subject-specific</option>
+              </select>
+            </div>
+            <div class="field field-span-2"><label>Describe your problem</label>
+              <textarea name="message" required placeholder="Example: My attendance for Dec 3 was marked absent but I was present in class."></textarea>
+            </div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit Concern</button></div>
+        </form>
+      </div>
+
+      <div class="filter-row section-gap">
+        ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="concern-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+      </div>
+      <div class="help-list">${rows || '<div class="card empty">No concerns raised yet.</div>'}</div>
+
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Subject Teachers</div><div class="card-sub">Reach out to the right teacher for your subject.</div></div></div>
+        <div class="teacher-list">
+          ${Edu.SUBJECTS.map(function(s){
+            const t = Edu.TEACHERS[s] || { name:"TBA", email:"" };
+            return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">${esc(s)}</div><div class="teacher-name">${esc(t.name)}</div></div><div class="teacher-email">${esc(t.email)}</div></div>`;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  /* ---------------- medical certificates ---------------- */
+  function renderMedical(){
+    const f = Edu.state.certFilter || "all";
+    const list = Edu.medicalCerts.filter(function(c){ return f === "all" ? true : c.status === f; }).slice().sort(function(a,b){ return (b.submittedOn||b.from||"").localeCompare(a.submittedOn||a.from||""); });
+    const filters = [["all","All"],["pending","Pending"],["approved","Approved"],["rejected","Rejected"]];
+    const statusBadge = function(s){
+      const map = { pending:["amber","Pending"], approved:["green","Approved"], rejected:["red","Rejected"] };
+      const b = map[s] || ["neutral", s];
+      return `<span class="badge ${b[0]}"><i></i>${b[1]}</span>`;
+    };
+    const rows = list.map(function(c){
+      return `<div class="card cert-row">
+        <div class="cert-main">
+          <div class="cert-title">${esc(c.reason || "Medical certificate")}</div>
+          <div class="cert-meta">
+            <span class="subject-tag">${esc(c.subject || "All Subjects")}</span>
+            <span>·</span><span>${Edu.fmtDate(Edu.dateFromKey(c.from))} to ${Edu.fmtDate(Edu.dateFromKey(c.to))}</span>
+            <span>·</span><span>File: ${esc(c.fileName || "uploaded")}</span>
+          </div>
+          <div class="cert-note">${c.note ? esc(c.note) : "Waiting for teacher review."}</div>
+          ${c.reviewedBy ? `<div class="muted-note">Reviewed by ${esc(c.reviewedBy)}</div>` : ``}
+        </div>
+        ${statusBadge(c.status)}
+        <div class="cert-actions">
+          ${c.status === "pending" ? `<button class="btn btn-primary btn-sm" data-act="cert-approve" data-id="${c.id}">Approve (Teacher)</button><button class="btn btn-ghost btn-sm" data-act="cert-reject" data-id="${c.id}">Reject</button>` : ``}
+        </div>
+      </div>`;
+    }).join("");
+
+    return `
+      <div class="card form-card">
+        <div class="card-head">
+          <div><div class="card-title">Upload Medical Certificate</div><div class="card-sub">Submit your certificate. Once a teacher approves it, attendance for those sick days is updated automatically to Medical Leave.</div></div>
+        </div>
+        <form id="form-medical" class="form-grid" data-type="medical">
+          <div class="form-grid-2">
+            <div class="field"><label>Subject</label>
+              <select name="subject">
+                <option value="All Subjects">All Subjects</option>
+                ${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}">${esc(s)}</option>`; }).join("")}
+              </select>
+            </div>
+            <div class="field"><label>Reason</label><input name="reason" required placeholder="e.g. Fever / Medical appointment"/></div>
+            <div class="field"><label>From date</label><input name="from" type="date" required /></div>
+            <div class="field"><label>To date</label><input name="to" type="date" required /></div>
+            <div class="field field-span-2"><label>Certificate file (PDF/JPG/PNG)</label>
+              <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
+              <div class="muted-note">Demo: the file name is saved locally for review. In production, the file would be uploaded to secure storage.</div>
+            </div>
+          </div>
+          <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit for Approval</button></div>
+        </form>
+      </div>
+
+      <div class="filter-row section-gap">
+        ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="cert-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
+      </div>
+      <div class="cert-list">${rows || '<div class="card empty">No medical certificates uploaded yet.</div>'}</div>
+      <div class="card"><div class="muted-note">Demo note: the Approve / Reject buttons above simulate a teacher's action. In a real deployment, teachers review certificates from a separate teacher portal, and the student cannot approve their own certificate.</div></div>
+    `;
+  }
+
   const renderers = {
     dashboard: renderDashboard,
     attendance: renderAttendance,
     marks: renderMarks,
     assignments: renderAssignments,
-    projects: renderProjects
+    projects: renderProjects,
+    fees: renderFees,
+    help: renderHelp,
+    medical: renderMedical
   };
 
   function setView(name){
-    const key = TITLES[name] ? name : "dashboard";
+    const key = (TITLES[name] && renderers[name]) ? name : "dashboard";
     const html = renderers[key]();
     const el = document.getElementById("view");
     el.innerHTML = html;
@@ -413,8 +636,9 @@
     document.getElementById("topbarSub").textContent = t.sub;
     document.title = "EduPulse · " + t.title;
     const nav = document.getElementById("sideNav");
+    const activePath = key === "dashboard" ? "/" : "/" + key;
     nav.querySelectorAll(".nav-item").forEach(function(n){
-      n.classList.toggle("active", n.getAttribute("data-to") === (key === "/" ? "/" : "/"+key));
+      n.classList.toggle("active", n.getAttribute("data-to") === activePath);
     });
     const dashTrend = document.getElementById("dashTrend");
     if(dashTrend){ Edu.charts.area(dashTrend, Edu.attTrend(30)); }
@@ -515,14 +739,78 @@
       closeModal();
       return;
     }
+    if(act === "fees-filter"){
+      Edu.state.feesFilter = val;
+      Edu.save();
+      setView("fees");
+      return;
+    }
+    if(act === "pay-fee"){
+      Edu.state.payFeeId = id;
+      openModal("pay-fee");
+      return;
+    }
+    if(act === "confirm-pay"){
+      const fee = Edu.fees.find(function(x){ return x.id === id; });
+      if(fee && fee.status !== "paid"){
+        fee.status = "paid";
+        fee.paidOn = Edu.todayKey();
+        fee.receipt = "RCPT-" + Math.floor(10000 + Math.random()*90000);
+        Edu.save();
+        closeModal();
+        toast("Payment successful · " + fee.receipt);
+        setView("fees");
+      } else {
+        closeModal();
+      }
+      return;
+    }
+    if(act === "concern-filter"){
+      Edu.state.concernFilter = val;
+      Edu.save();
+      setView("help");
+      return;
+    }
+    if(act === "cert-filter"){
+      Edu.state.certFilter = val;
+      Edu.save();
+      setView("medical");
+      return;
+    }
+    if(act === "cert-approve"){
+      const cert = Edu.medicalCerts.find(function(x){ return x.id === id; });
+      if(cert && cert.status !== "approved"){
+        cert.status = "approved";
+        cert.reviewedBy = "Class Teacher (demo)";
+        cert.note = "Approved. Attendance updated to Medical Leave for the selected dates.";
+        Edu.applyMedicalLeave(cert);
+        Edu.save();
+        toast("Certificate approved — attendance updated");
+        setView("medical");
+      }
+      return;
+    }
+    if(act === "cert-reject"){
+      const cert = Edu.medicalCerts.find(function(x){ return x.id === id; });
+      if(cert){
+        cert.status = "rejected";
+        cert.reviewedBy = "Class Teacher (demo)";
+        cert.note = "Rejected. Please upload a clearer/valid certificate or contact your teacher.";
+        Edu.save();
+        toast("Certificate rejected");
+        setView("medical");
+      }
+      return;
+    }
     if(act === "nav"){
       closeSidebar();
       location.hash = "#" + to;
       return;
     }
-  });
+  }, true);
 
   document.addEventListener("submit", function(e){
+    e.preventDefault();
     const form = e.target;
     const type = form.getAttribute("data-type");
     if(type === "assignment"){
@@ -566,6 +854,33 @@
       closeModal();
       toast("Task added");
       setView("projects");
+      return;
+    }
+    if(type === "concern"){
+      const category = form.querySelector('[name="category"]').value;
+      const subject = form.querySelector('[name="subject"]').value;
+      const message = form.querySelector('[name="message"]').value.trim();
+      if(!message){ toast("Please describe your problem"); return; }
+      Edu.concerns.unshift({ id:"c"+Date.now(), category:category, subject:subject, message:message, status:"open", created:Edu.todayKey(), response:"" });
+      Edu.save();
+      toast("Concern submitted — your teacher will review it");
+      setView("help");
+      return;
+    }
+    if(type === "medical"){
+      const subject = form.querySelector('[name="subject"]').value;
+      const reason = form.querySelector('[name="reason"]').value.trim();
+      const from = form.querySelector('[name="from"]').value;
+      const to = form.querySelector('[name="to"]').value;
+      const fileInput = form.querySelector('[name="file"]');
+      if(!reason || !from || !to){ toast("Please fill in all fields"); return; }
+      if(from > to){ toast("From date must be before To date"); return; }
+      if(to > Edu.todayKey()){ toast("Dates cannot be in the future"); return; }
+      const fileName = fileInput && fileInput.files && fileInput.files.length ? fileInput.files[0].name : "certificate.pdf";
+      Edu.medicalCerts.unshift({ id:"m"+Date.now(), subject:subject, from:from, to:to, reason:reason, fileName:fileName, status:"pending", reviewedBy:"", note:"", submittedOn:Edu.todayKey() });
+      Edu.save();
+      toast("Certificate submitted for teacher approval");
+      setView("medical");
       return;
     }
   });

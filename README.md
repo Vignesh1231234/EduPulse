@@ -108,6 +108,17 @@ Managing student life is **chaos**. Attendance in one app, marks in a spreadshee
 
 ---
 
+## 🆕 Student Services
+
+| Module | What it does |
+| --- | --- |
+| **Help Centre** | Raise concerns about attendance, marks not updated, fees or anything else. Each concern is routed to the subject teacher and tracked as Open → In Review → Resolved. |
+| **Fees** | See tuition, exam, ID card, library and lab fees with due dates. Pay in the demo checkout and keep a receipt for every payment. |
+| **Medical Certificates** | Upload a medical certificate for sick days. A teacher approves it, and attendance for those dates is automatically updated to **Medical Leave** (excused). |
+| **Subject Teachers** | Every subject shows its teacher's name and email on the Attendance and Help pages. |
+
+---
+
 ## 📸 Screenshots
 
 <div align="center">
