@@ -334,6 +334,21 @@
   function isLoggedIn(){ return !!(Edu.session && Edu.session.usn); }
   function isTeacher(){ return !!(Edu.session && Edu.session.role === "teacher"); }
 
+  function parseDob(raw){
+    const s = String(raw || "").trim();
+    let y, m, d;
+    let match = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+    if(match){ y = +match[1]; m = +match[2]; d = +match[3]; }
+    else {
+      match = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+      if(!match) return null;
+      d = +match[1]; m = +match[2]; y = +match[3];
+    }
+    const dt = new Date(y, m - 1, d);
+    if(dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return dt;
+  }
+
   function updateRoleBadge(){
     const el = document.getElementById("roleBadge");
     if(el) el.hidden = !isTeacher();
@@ -353,7 +368,7 @@
           <p class="muted small">Sign in with your USN and date of birth.</p>
           <form id="loginForm" class="form-grid" style="margin-top:18px">
             <div class="field"><label>USN</label><input name="usn" required placeholder="e.g. 1NH23CS294" autocomplete="username" maxlength="14"/></div>
-            <div class="field"><label>Date of Birth</label><input name="dob" type="date" required /></div>
+            <div class="field"><label>Date of Birth</label><input name="dob" type="text" inputmode="numeric" placeholder="YYYY-MM-DD · e.g. 2005-04-18" autocomplete="bday" maxlength="10" required /></div>
             <div class="field"><label>Sign in as</label><select name="role"><option value="student">Student</option><option value="teacher">Teacher (demo)</option></select></div>
             <div id="loginCountHint" class="login-hint"></div>
             <button class="btn btn-primary btn-block" type="submit">Sign in</button>
@@ -375,19 +390,19 @@
     form.addEventListener("submit", function(e){
       e.preventDefault();
       const usn = usnInput.value.trim().toUpperCase();
-      const dob = form.querySelector('[name="dob"]').value;
+      const dobRaw = form.querySelector('[name="dob"]').value;
       const err = el.querySelector("#loginError");
       err.textContent = "";
       if(!/^[A-Z0-9]{6,14}$/.test(usn)){ err.textContent = "Enter a valid USN (6–14 letters or digits)."; return; }
-      const dobDate = dob ? new Date(dob) : null;
-      if(!dobDate || isNaN(dobDate.getTime()) || dobDate >= new Date()){ err.textContent = "Enter a valid date of birth."; return; }
+      const dobDate = parseDob(dobRaw);
+      if(!dobDate || dobDate >= new Date()){ err.textContent = "Enter your date of birth as YYYY-MM-DD (or DD-MM-YYYY)."; return; }
       const age = (Date.now() - dobDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
       if(age < 10 || age > 100){ err.textContent = "Please check your date of birth."; return; }
       Edu.logins = Edu.logins || {};
       const count = ((Edu.logins[usn] && Edu.logins[usn].count) || 0) + 1;
       Edu.logins[usn] = { count: count, last: new Date().toISOString() };
       const role = form.querySelector('[name="role"]').value === "teacher" ? "teacher" : "student";
-      Edu.session = { usn: usn, dob: dob, role: role, at: new Date().toISOString() };
+      Edu.session = { usn: usn, dob: Edu.dateKey(dobDate), role: role, at: new Date().toISOString() };
       Edu.save();
       el.remove();
       toast("Welcome, " + usn + " · sign-in #" + count);
