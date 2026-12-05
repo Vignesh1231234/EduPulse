@@ -77,6 +77,47 @@
     }catch(e){}
   }
 
+  /* ---------------- live API ---------------- */
+  function setApiBadge(online, mode){
+    const el = document.getElementById("apiStatus");
+    if(!el) return;
+    el.className = "api-badge " + (online ? "online" : "offline");
+    el.textContent = online ? "● Live API" : "● Local data";
+    el.title = online
+      ? "Connected to " + (window.EduAPI ? EduAPI.base : "the API") + (mode ? " · data: " + mode : "")
+      : "API unreachable right now - the app is using local data";
+  }
+
+  function apiFirstLoad(){
+    if(!window.EduAPI || !EduAPI.isConfigured){ setApiBadge(false); return; }
+    EduAPI.getHealth().then(function(h){
+      const online = h && h.status === "ok";
+      setApiBadge(online, h && h.dataMode);
+      if(!online || Edu.hadSavedState) return;
+      return Promise.all([EduAPI.getMe(), EduAPI.getMarks(), EduAPI.getAssignments(), EduAPI.getProjects()]).then(function(r){
+        const me = r[0], marks = r[1], assigns = r[2], projs = r[3];
+        if(me && me.user){
+          Edu.user.name = me.user.name || Edu.user.name;
+          Edu.user.roll = me.user.roll || Edu.user.roll;
+          Edu.user.cls = me.user.cls || Edu.user.cls;
+          Edu.user.branch = me.user.branch || Edu.user.branch;
+        }
+        if(marks && marks.marks) Edu.marks = marks.marks;
+        if(assigns && assigns.assignments){
+          Edu.assignments = assigns.assignments.map(function(a){
+            const local = Edu.assignments.find(function(x){ return x.id === a.id; }) || {};
+            return Object.assign({}, local, { id:a.id, title:a.title, subject:a.subject, due:a.due, status:a.status, points:a.points, grade:a.grade });
+          });
+        }
+        if(projs && projs.projects) Edu.projects = projs.projects;
+        Edu.save();
+        const h2 = (location.hash || "#/").replace(/^#/, "");
+        setView(h2.replace(/^\//, "") || "dashboard");
+        toast("Data loaded from the live EduPulse API");
+      });
+    }).catch(function(){ setApiBadge(false); });
+  }
+
   function updateBell(){
     const dot = document.querySelector("#bellBtn .bell-dot");
     if(!dot) return;
@@ -2496,4 +2537,5 @@
   window.addEventListener("hashchange", route);
   document.getElementById("topbarDate").textContent = Edu.fmtFull(new Date());
   route();
+  apiFirstLoad();
 })();

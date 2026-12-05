@@ -600,10 +600,13 @@ Edu.save = function(){
   }
 };
 
+Edu.hadSavedState = false;
+
 Edu.load = function(){
   try{
     const raw = localStorage.getItem(LS_KEY);
     if(raw){
+      Edu.hadSavedState = true;
       const s = JSON.parse(raw);
       if(s.att) Edu.att = s.att;
       if(s.marks) Edu.marks = s.marks;
