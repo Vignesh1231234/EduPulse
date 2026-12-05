@@ -24,7 +24,11 @@
     documents: { title: "Document Hub", sub: "Certificates, NOCs and official documents in one place." },
     appointments: { title: "Faculty Appointments", sub: "Book a meeting with a faculty member as a student or parent." },
     lostfound: { title: "Lost & Found", sub: "Report lost items or return things you found on campus." },
-    emergency: { title: "Emergency Assistance", sub: "Campus emergency contacts and instant SOS reporting." }
+    emergency: { title: "Emergency Assistance", sub: "Campus emergency contacts and instant SOS reporting." },
+    sync: { title: "Sync Center", sub: "Deadlines, timetables and exam schedules extracted from college sources." },
+    syllabus: { title: "Syllabus Progress", sub: "How much of each subject is covered." },
+    internals: { title: "Internal Marks", sub: "IA-1, IA-2, IA-3, assignments and labs per subject." },
+    seating: { title: "Seating Locator", sub: "Find your exam room, row and seat number." }
   };
 
   const NAV_ITEMS = [
@@ -35,6 +39,10 @@
     { path: "/projects", label: "Projects", group: "Academics", icon: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-1c1.08-1.62 0-5 0-5" },
     { path: "/notes", label: "Notes", group: "Academics", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M8 7h8M8 11h6" },
     { path: "/activity", label: "Activity Points", group: "Academics", icon: "M12 2a7 7 0 0 1 7 7c0 3-2 5-3 7H8c-1-2-3-4-3-7a7 7 0 0 1 7-7zM8 19h8M9 22h6" },
+    { path: "/syllabus", label: "Syllabus Progress", group: "Academics", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M9 9l2 2 4-4" },
+    { path: "/internals", label: "Internal Marks", group: "Academics", icon: "M9 2h6a1 1 0 0 1 1 1v1H8V3a1 1 0 0 1 1-1zM8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M10 12h4M10 16h4" },
+    { path: "/sync", label: "Sync Center", group: "Exams & Schedule", icon: "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" },
+    { path: "/seating", label: "Seating Locator", group: "Exams & Schedule", icon: "M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" },
     { path: "/exams", label: "Exam History", group: "Exams & Schedule", icon: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" },
     { path: "/proctorship", label: "Proctorship Timetable", group: "Exams & Schedule", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16h6" },
     { path: "/holidays", label: "Holiday List", group: "Exams & Schedule", icon: "M12 3v18M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" },
@@ -181,6 +189,75 @@
     if(d) return d;
     if(p) return { text: p, source: "Your academic record" };
     return { text: "I couldn't find that in the official college documents. Try asking about attendance, exams, fees, scholarships, library, hostel, placements, CGPA rules or holidays - or ask about your own attendance, marks, CGPA or backlogs.", source: null };
+  }
+
+  /* ---------------- automatic academic sync ---------------- */
+  function matchAssignment(text){
+    const t = String(text).toLowerCase();
+    let best = null, bestScore = 0;
+    Edu.assignments.forEach(function(a){
+      if(a.status === "graded") return;
+      const words = a.title.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(" ").filter(function(w){ return w.length > 3; });
+      let score = 0;
+      words.forEach(function(w){ if(t.includes(w)) score++; });
+      if(t.includes(a.subject.toLowerCase())) score += 2;
+      if(score > bestScore){ bestScore = score; best = a; }
+    });
+    return bestScore >= 2 ? best : null;
+  }
+
+  function runSync(){
+    const items = Edu.syncInbox.filter(function(x){ return !x.processed; });
+    if(!items.length){ toast("Everything is already synced"); return; }
+    let applied = 0;
+    const log = function(source, text, ok){
+      Edu.syncLog.unshift({ id:"sl"+Date.now()+Math.random().toString(16).slice(2,6), source:source, text:text, date:Edu.todayKey(), ok:ok !== false });
+    };
+    items.forEach(function(item){
+      item.text.split(/[.!?]\s+/).forEach(function(sent){
+        const dates = sent.match(/\d{4}-\d{2}-\d{2}/g) || [];
+        if(!dates.length) return;
+        const d = dates[0];
+        const subject = Edu.SUBJECTS.find(function(s){ return sent.toLowerCase().includes(s.toLowerCase()); });
+        if(/due|deadline|submit/i.test(sent)){
+          const a = matchAssignment(item.text);
+          if(a){
+            if(a.due !== d){ a.due = d; applied++; log(item.source, "Deadline updated · " + a.title + " → " + Edu.fmtDate(Edu.dateFromKey(d))); }
+            else log(item.source, "Deadline already up to date · " + a.title);
+          }
+        } else if(/exam/i.test(sent) && subject){
+          const exists = Edu.exams.some(function(e){ return e.subject === subject && e.date === d; });
+          if(!exists){
+            Edu.exams.unshift({ id:"ex"+Date.now()+Math.random().toString(16).slice(2,6), name:"Midterm Exam (auto-synced)", subject:subject, date:d, score:"–", grade:"–", result:"Scheduled" });
+            applied++;
+            log(item.source, "Exam added · " + subject + " on " + Edu.fmtDate(Edu.dateFromKey(d)));
+          } else log(item.source, "Exam already listed · " + subject + " on " + d);
+        } else if(/proctor/i.test(sent)){
+          const room = (sent.match(/Room\s+([A-Z]-\d+)/i) || [])[1];
+          const time = (sent.match(/\d{1,2}:\d{2}\s?(AM|PM)/i) || [])[0] || "09:30 AM";
+          const existing = Edu.proctorship.find(function(p){ return p.date === d; });
+          if(existing){
+            const changed = (room && existing.room !== "Room " + room) || existing.time !== time;
+            if(room) existing.room = "Room " + room;
+            existing.time = time;
+            if(changed){ applied++; log(item.source, "Proctorship updated · " + existing.room + " · " + time + " on " + Edu.fmtDate(Edu.dateFromKey(d))); }
+            else log(item.source, "Proctorship already up to date on " + d);
+          } else {
+            Edu.proctorship.unshift({ id:"pr"+Date.now()+Math.random().toString(16).slice(2,4), date:d, time:time, room:room ? "Room " + room : "Exam Hall", exam:"Duty (auto-synced)", duty:"Invigilator" });
+            applied++;
+            log(item.source, "Proctorship duty added · " + (room ? "Room " + room : "Exam Hall") + " on " + Edu.fmtDate(Edu.dateFromKey(d)));
+          }
+        } else if(/fee|hall ticket/i.test(sent)){
+          log(item.source, "Reminder logged · " + sent.trim().slice(0, 90), false);
+        }
+      });
+      item.processed = true;
+    });
+    Edu.lastSync = new Date().toISOString();
+    Edu.save();
+    notify("Academic sync complete", applied + " update(s) applied from " + items.length + " source item(s)", "sync");
+    toast("Sync complete · " + applied + " updates applied");
+    setView("sync");
   }
 
   function askChat(q){
@@ -1073,7 +1150,7 @@
         <td>${Edu.fmtDate(Edu.dateFromKey(e.date))}</td>
         <td><b>${esc(e.score)}</b></td>
         <td><span class="grade-pill">${esc(e.grade || g.letter)}</span></td>
-        <td><span class="badge green"><i></i>${esc(e.result)}</span></td>
+        <td><span class="badge ${/scheduled|upcoming/i.test(e.result) ? "blue" : "green"}"><i></i>${esc(e.result)}</span></td>
       </tr>`;
     }).join("");
     return `
@@ -1581,6 +1658,141 @@
       </div>`;
   }
 
+  /* ---------------- sync center ---------------- */
+  function renderSync(){
+    const pending = Edu.syncInbox.filter(function(x){ return !x.processed; });
+    const sourceCards = Edu.syncSources.map(function(s){
+      return `<div class="card stat-card">
+        <div class="stat-icon ${s.connected ? "si-green" : "si-rose"}">${s.connected ? "✓" : "✕"}</div>
+        <div class="stat-meta"><div class="stat-label">${esc(s.name)}</div><div class="stat-value" style="font-size:15px">${s.connected ? "Connected" : "Disconnected"}</div><div class="stat-sub">${esc(s.detail)}</div></div>
+      </div>`;
+    }).join("");
+    const inbox = Edu.syncInbox.map(function(x){
+      return `<div class="card sync-item ${x.processed ? "done" : ""}">
+        <div class="sync-item-head"><span class="pill violet">${esc(x.source)}</span><span class="muted small">${Edu.fmtDate(Edu.dateFromKey(x.received))}</span>${x.processed ? '<span class="pill green">Processed</span>' : '<span class="pill amber">New</span>'}</div>
+        <div class="sync-item-title">${esc(x.title)}</div>
+        <div class="sync-item-text">${esc(x.text)}</div>
+      </div>`;
+    }).join("");
+    const log = Edu.syncLog.slice(0, 14).map(function(l){
+      return `<div class="sync-log-row"><span class="pill ${l.ok ? "green" : "neutral"}">${l.ok ? "✓" : "·"}</span><div><div class="sync-log-text">${esc(l.text)}</div><div class="muted small">${esc(l.source)} · ${Edu.fmtDate(Edu.dateFromKey(l.date))}</div></div></div>`;
+    }).join("");
+    return `
+      <div class="stat-grid">${sourceCards}</div>
+      <div class="card sync-hero">
+        <div class="sync-hero-main">
+          <div class="card-title">Automatic academic synchronization</div>
+          <div class="card-sub">Extracts deadlines, timetable changes and exam schedules from the connected sources. No manual entry.</div>
+          <div class="muted-note">Updates are applied to Assignments, Exam History and Proctorship automatically.</div>
+        </div>
+        <div class="sync-hero-side">
+          <div class="muted small">${Edu.lastSync ? "Last sync " + new Date(Edu.lastSync).toLocaleString("en-IN") : "Never synced"}</div>
+          <button class="btn btn-primary" data-act="run-sync" ${pending.length ? "" : "disabled"}>${pending.length ? "Sync now · " + pending.length + " new" : "All synced"}</button>
+        </div>
+      </div>
+      <div class="split-grid">
+        <div class="stack">
+          <div class="card-head" style="margin:4px 2px 0"><div class="card-title">Inbox</div><span class="badge neutral">${Edu.syncInbox.length} items</span></div>
+          ${inbox}
+        </div>
+        <div class="stack">
+          <div class="card-head" style="margin:4px 2px 0"><div class="card-title">Sync Log</div><span class="badge neutral">${Edu.syncLog.length} updates</span></div>
+          <div class="card sync-log">${log || '<div class="empty">No syncs yet. Press “Sync now”.</div>'}</div>
+        </div>
+      </div>`;
+  }
+
+  /* ---------------- syllabus progress ---------------- */
+  function renderSyllabus(){
+    const totalUnits = Edu.syllabus.reduce(function(n,s){ return n + s.units.length; }, 0);
+    const doneUnits = Edu.syllabus.reduce(function(n,s){ return n + s.units.filter(function(u){ return u.done; }).length; }, 0);
+    const overall = totalUnits ? Math.round(doneUnits / totalUnits * 100) : 0;
+    const cards = Edu.syllabus.map(function(s){
+      const done = s.units.filter(function(u){ return u.done; }).length;
+      const pct = Math.round(done / s.units.length * 100);
+      return `<div class="card syll-card">
+        <div class="card-head"><div><div class="card-title">${esc(s.subject)}</div><div class="card-sub">${esc(teacherOf(s.subject))} · ${done}/${s.units.length} units</div></div><span class="badge ${pct >= 80 ? "green" : pct >= 50 ? "amber" : "red"}">${pct}%</span></div>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <div class="stack" style="gap:7px; margin-top:14px">
+          ${s.units.map(function(u, i){
+            return `<button class="task ${u.done ? "done" : ""}" data-act="syllabus-toggle" data-sub="${esc(s.subject)}" data-unit="${i}"><span class="task-check">${u.done ? "✓" : "○"}</span><span class="task-name">${esc(u.name)}</span></button>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("");
+    return `
+      <div class="stat-grid">
+        <div class="card stat-card"><div class="stat-icon si-violet">%</div><div class="stat-meta"><div class="stat-label">Overall Coverage</div><div class="stat-value">${overall}%</div><div class="stat-sub">${doneUnits} of ${totalUnits} units covered</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-blue">${Edu.syllabus.length}</div><div class="stat-meta"><div class="stat-label">Subjects</div><div class="stat-value">${Edu.syllabus.length}</div><div class="stat-sub">Tracked this semester</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-amber">${totalUnits - doneUnits}</div><div class="stat-meta"><div class="stat-label">Units Remaining</div><div class="stat-value">${totalUnits - doneUnits}</div><div class="stat-sub">Plan revision accordingly</div></div></div>
+      </div>
+      <div class="muted-note" style="margin:0 4px">Syllabus progress is normally updated by teachers. Toggling a unit here is a demo interaction.</div>
+      <div class="syll-grid">${cards}</div>`;
+  }
+
+  /* ---------------- internal marks ---------------- */
+  function renderInternals(){
+    const rows = Edu.SUBJECTS.map(function(sub){
+      const comps = Edu.internals[sub] || [];
+      const total = comps.reduce(function(s,c){ return s + c.score; }, 0);
+      const max = comps.reduce(function(s,c){ return s + c.max; }, 0);
+      const pct = max ? Math.round(total / max * 100) : 0;
+      const g = Edu.gradeOf(pct);
+      return `<div class="card internals-card">
+        <div class="card-head"><div><div class="card-title">${esc(sub)}</div><div class="card-sub">${esc(teacherOf(sub))}</div></div><span class="grade-badge">${g.letter}</span></div>
+        <div class="subj-score-row"><div class="subj-score">${total}<span class="subj-max">/ ${max}</span></div><div class="subj-pct">${pct}% · ${g.label}</div></div>
+        <div class="stack" style="gap:10px">
+          ${comps.map(function(c){
+            const cp = Math.round(c.score / c.max * 100);
+            return `<div class="mini-row"><div class="mini-head"><span>${esc(c.name)}</span><b>${c.score}/${c.max}</b></div><div class="progress"><i style="width:${cp}%; background:${cp>=75?"#10b981":cp>=50?"#f59e0b":"#f43f5e"}"></i></div></div>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("");
+    return `<div class="marks-grid">${rows}</div>`;
+  }
+
+  /* ---------------- exam seating locator ---------------- */
+  function seatFor(usn, plan){
+    let h = 0;
+    for(let i = 0; i < usn.length; i++) h = (h * 31 + usn.charCodeAt(i)) | 0;
+    h = Math.abs(h) || 1;
+    const room = plan.rooms[h % plan.rooms.length];
+    const capacity = room.rows * room.seatsPerRow;
+    const seat = (h % capacity) + 1;
+    const row = Math.ceil(seat / room.seatsPerRow);
+    return { room: room.room, block: room.block, seat: seat, row: row };
+  }
+
+  function renderSeating(){
+    const st = Edu.state.seating || {};
+    const examId = st.examId || (Edu.seating[0] && Edu.seating[0].id);
+    const usn = st.usn || (Edu.session && Edu.session.usn) || "";
+    const plan = Edu.seating.find(function(x){ return x.id === examId; });
+    const result = st.result;
+    return `
+      <div class="card form-card">
+        <div class="card-head"><div><div class="card-title">Find Your Seat</div><div class="card-sub">Seating plans are published by the exam cell.</div></div></div>
+        <form id="form-seating" class="form-grid" data-type="seating">
+          <div class="form-grid-2">
+            <div class="field"><label>Exam</label><select name="exam">${Edu.seating.map(function(x){ return `<option value="${x.id}" ${x.id === examId ? "selected" : ""}>${esc(x.exam)} · ${Edu.fmtShort(Edu.dateFromKey(x.date))}</option>`; }).join("")}</select></div>
+            <div class="field"><label>USN</label><input name="usn" value="${esc(usn)}" required maxlength="14"/></div>
+          </div>
+          <div class="modal-foot"><button class="btn btn-primary" type="submit">Locate my seat</button></div>
+        </form>
+      </div>
+      ${plan ? `<div class="card">
+        <div class="card-head"><div><div class="card-title">${esc(plan.exam)}</div><div class="card-sub">${Edu.fmtFull(Edu.dateFromKey(plan.date))} · ${esc(plan.time)}</div></div><span class="badge violet">${plan.rooms.length} room(s)</span></div>
+        ${result ? `<div class="seat-card">
+          <div class="seat-big">${result.seat}</div>
+          <div class="seat-info"><div class="seat-room">Room ${esc(result.room)} · Block ${esc(result.block)}</div><div class="muted small">Row ${result.row} · Seat ${result.seat} · USN ${esc(st.usn || "")}</div></div>
+        </div>` : `<div class="muted small">Enter your USN above to see your room, row and seat.</div>`}
+        <div class="teacher-list" style="grid-template-columns:1fr; margin-top:14px">
+          ${plan.rooms.map(function(r){ return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">Room ${esc(r.room)}</div><div class="teacher-name">Block ${esc(r.block)} · ${r.rows} rows × ${r.seatsPerRow} seats</div></div><span class="pill blue">${r.rows * r.seatsPerRow} seats</span></div>`; }).join("")}
+        </div>
+      </div>` : ""}`;
+  }
+
   const renderers = {
     dashboard: renderDashboard,
     attendance: renderAttendance,
@@ -1605,7 +1817,11 @@
     documents: renderDocuments,
     appointments: renderAppointments,
     lostfound: renderLostFound,
-    emergency: renderEmergency
+    emergency: renderEmergency,
+    sync: renderSync,
+    syllabus: renderSyllabus,
+    internals: renderInternals,
+    seating: renderSeating
   };
 
   function setView(name){
@@ -1839,6 +2055,16 @@
       if(item){ item.status = "claimed"; Edu.save(); toast("Marked as returned · contact " + item.contact); setView("lostfound"); }
       return;
     }
+    if(act === "run-sync"){
+      runSync();
+      return;
+    }
+    if(act === "syllabus-toggle"){
+      const entry = Edu.syllabus.find(function(x){ return x.subject === sub; });
+      const unit = entry && entry.units[parseInt(actEl.getAttribute("data-unit"), 10)];
+      if(unit){ unit.done = !unit.done; Edu.save(); setView("syllabus"); }
+      return;
+    }
     if(act === "sos"){
       openSos();
       return;
@@ -2019,6 +2245,16 @@
       Edu.save();
       toast(ltype + " item posted");
       setView("lostfound");
+      return;
+    }
+    if(type === "seating"){
+      const examId = form.querySelector('[name="exam"]').value;
+      const usn = form.querySelector('[name="usn"]').value.trim().toUpperCase();
+      if(!/^[A-Z0-9]{6,14}$/.test(usn)){ toast("Enter a valid USN"); return; }
+      const plan = Edu.seating.find(function(x){ return x.id === examId; });
+      if(!plan){ toast("Seating plan not found"); return; }
+      Edu.state.seating = { examId: examId, usn: usn, result: seatFor(usn, plan) };
+      setView("seating");
       return;
     }
     if(type === "emergency"){

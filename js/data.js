@@ -471,6 +471,65 @@ Edu.emergencyContacts = [
 
 Edu.emergencyReports = [];
 
+/* ---------------- automatic academic sync ---------------- */
+Edu.syncSources = [
+  { id:"sy1", name:"College Email", detail:"registrar@college.edu", connected:true, items:3 },
+  { id:"sy2", name:"Notice Board PDFs", detail:"Notices shared by departments", connected:true, items:2 },
+  { id:"sy3", name:"Student Portal", detail:"Authorized portal integration", connected:true, items:1 }
+];
+
+Edu.syncInbox = [
+  { id:"si1", source:"College Email", title:"Midterm timetable released",
+    text:"Dear students, the semester 6 midterm examinations begin soon. Physics exam on 2026-12-19. Chemistry exam on 2026-12-20. Hall tickets will be issued after exam fee clearance.",
+    received: Edu.keyFromNow(-1), processed:false },
+  { id:"si2", source:"Notice Board PDFs", title:"Assignment deadline extension",
+    text:"The Data Structures final project proposal deadline has been extended. New due date: 2026-12-15. Submit the PDF on the portal.",
+    received: Edu.keyFromNow(-1), processed:false },
+  { id:"si3", source:"Student Portal", title:"Proctorship duty change",
+    text:"Proctorship duty on 2026-12-10 has been moved to Room A-201 at 09:30 AM. Report 20 minutes early.",
+    received: Edu.keyFromNow(0), processed:false },
+  { id:"si4", source:"College Email", title:"Fee reminder",
+    text:"The exam fee must be paid before 2026-12-12 to receive the hall ticket.",
+    received: Edu.keyFromNow(0), processed:false }
+];
+
+Edu.syncLog = [];
+Edu.lastSync = null;
+
+/* ---------------- syllabus progress ---------------- */
+Edu.syllabus = Edu.SUBJECTS.map(function(sub, i){
+  const units = ["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 5"];
+  return {
+    subject: sub,
+    units: units.map(function(u, j){
+      return { name: u + " · " + ["Foundations", "Core Concepts", "Applications", "Advanced Topics", "Revision"][j], done: (i + j) % 3 !== 2 };
+    })
+  };
+});
+
+/* ---------------- internal marks ---------------- */
+Edu.internals = {};
+Edu.SUBJECTS.forEach(function(sub, i){
+  const ia1 = 14 + ((i * 3) % 6), ia2 = 13 + ((i * 2) % 7), ia3 = 15 + ((i * 4) % 5);
+  Edu.internals[sub] = [
+    { name:"IA-1", score:ia1, max:20 },
+    { name:"IA-2", score:ia2, max:20 },
+    { name:"IA-3", score:ia3, max:20 },
+    { name:"Assignment", score:8 + (i % 3), max:10 },
+    { name:"Lab / Practical", score:8 + (i % 2), max:10 }
+  ];
+});
+
+/* ---------------- exam seating ---------------- */
+Edu.seating = [
+  { id:"st1", exam:"Physics Midterm", subject:"Physics", date: Edu.keyFromNow(3), time:"09:30 AM – 12:30 PM",
+    rooms:[ { room:"B-204", block:"B", rows:6, seatsPerRow:8 }, { room:"B-205", block:"B", rows:6, seatsPerRow:8 } ] },
+  { id:"st2", exam:"Chemistry Midterm", subject:"Chemistry", date: Edu.keyFromNow(4), time:"02:00 PM – 05:00 PM",
+    rooms:[ { room:"A-110", block:"A", rows:5, seatsPerRow:8 }, { room:"A-111", block:"A", rows:5, seatsPerRow:8 } ] },
+  { id:"st3", exam:"Computer Science Midterm", subject:"Computer Science", date: Edu.keyFromNow(6), time:"09:30 AM – 12:30 PM",
+    rooms:[ { room:"C-301", block:"C", rows:7, seatsPerRow:10 } ] }
+];
+
 /* ---------------- chat ---------------- */
 Edu.chat = [];
 
@@ -509,6 +568,7 @@ Edu.save = function(){
       resources: Edu.resources, developers: Edu.developers, books: Edu.books,
       grievances: Edu.grievances, documents: Edu.documents,
       appointments: Edu.appointments, lostfound: Edu.lostfound, emergencyReports: Edu.emergencyReports,
+      syllabus: Edu.syllabus, syncInbox: Edu.syncInbox, syncLog: Edu.syncLog, lastSync: Edu.lastSync,
       userEmail: Edu.user.email, userPhone: Edu.user.phone,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
       concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
@@ -550,6 +610,10 @@ Edu.load = function(){
       if(s.appointments) Edu.appointments = s.appointments;
       if(s.lostfound) Edu.lostfound = s.lostfound;
       if(s.emergencyReports) Edu.emergencyReports = s.emergencyReports;
+      if(s.syllabus) Edu.syllabus = s.syllabus;
+      if(s.syncInbox) Edu.syncInbox = s.syncInbox;
+      if(s.syncLog) Edu.syncLog = s.syncLog;
+      if(s.lastSync) Edu.lastSync = s.lastSync;
       if(s.userEmail) Edu.user.email = s.userEmail;
       if(s.userPhone) Edu.user.phone = s.userPhone;
       if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;
