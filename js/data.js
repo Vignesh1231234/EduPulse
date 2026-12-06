@@ -671,18 +671,98 @@ Edu.syllabus = Edu.SUBJECTS.map(function(sub, i){
   };
 });
 
-/* ---------------- internal marks ---------------- */
+/* ---------------- internal marks ----------------
+ * Each component carries a weight (the five weights sum to 100) and a status:
+ *   published - counts normally
+ *   pending   - not published yet; the subject total is provisional
+ *   absent    - attempted, 0 marks (not excused)
+ *   exempt    - excluded from earned AND total weight; the % is re-normalised
+ *   zero      - a real 0 that counts
+ * Edu.internalTotal() is the single calculation behind the screen. */
+Edu.INTERNAL_RULES = {
+  weights: "Each component contributes at most its weight; the weights of one subject sum to 100.",
+  formula: "contribution = (score ÷ max) × weight · percentage = Σ contributions ÷ (100 − exempt weight) × 100",
+  statuses: {
+    published: "Counts normally.",
+    pending: "Not published yet. The total stays provisional and is shown against the weight received so far.",
+    absent: "Counts as attempted with 0 marks (not excused).",
+    exempt: "Excluded from earned and total weight; the percentage is re-normalised.",
+    zero: "A real 0 that counts as a scored component."
+  },
+  rounding: "Each contribution is rounded half-up to 2 decimals, the sum to 2 decimals, and the percentage to 2 decimals."
+};
+
+Edu.round2 = function(n){
+  const v = Number(n) || 0;
+  return Math.round((v + Number.EPSILON) * 100) / 100;
+};
+
+Edu.internalTotal = function(comps){
+  const list = comps || [];
+  let earned = 0, countedWeight = 0, exemptWeight = 0, pendingWeight = 0;
+  const pendingNames = [];
+  const lines = list.map(function(c){
+    const weight = Number(c.weight) || 0;
+    const base = { id: c.id, name: c.name, max: c.max, weight: weight, status: c.status || "published", score: c.score, source: c.source, publishedAt: c.publishedAt, history: c.history || [] };
+    if(c.status === "exempt"){
+      exemptWeight += weight;
+      return Object.assign(base, { kind: "exempt", contribution: null, effectiveScore: null });
+    }
+    if(c.status === "pending" || c.score == null){
+      pendingWeight += weight;
+      pendingNames.push(c.name);
+      return Object.assign(base, { kind: "pending", contribution: null, effectiveScore: null });
+    }
+    const effective = c.status === "absent" ? 0 : (Number(c.score) || 0);
+    const contribution = Edu.round2((effective / (Number(c.max) || 1)) * weight);
+    earned += contribution;
+    countedWeight += weight;
+    return Object.assign(base, { kind: c.status || "published", effectiveScore: effective, contribution: contribution });
+  });
+  const availableWeight = 100 - exemptWeight;
+  const percentage = availableWeight > 0 ? Edu.round2((earned / availableWeight) * 100) : 0;
+  const receivedPercentage = countedWeight > 0 ? Edu.round2((earned / countedWeight) * 100) : 0;
+  return {
+    lines: lines,
+    earned: Edu.round2(earned),
+    countedWeight: countedWeight,
+    pendingWeight: pendingWeight,
+    pendingNames: pendingNames,
+    exemptWeight: exemptWeight,
+    availableWeight: availableWeight,
+    percentage: percentage,        // published total, normalised for exemptions
+    receivedPercentage: receivedPercentage, // against the weight received so far
+    provisional: pendingWeight > 0
+  };
+};
+
 Edu.internals = {};
 Edu.SUBJECTS.forEach(function(sub, i){
   const ia1 = 14 + ((i * 3) % 6), ia2 = 13 + ((i * 2) % 7), ia3 = 15 + ((i * 4) % 5);
-  Edu.internals[sub] = [
-    { name:"IA-1", score:ia1, max:20 },
-    { name:"IA-2", score:ia2, max:20 },
-    { name:"IA-3", score:ia3, max:20 },
-    { name:"Assignment", score:8 + (i % 3), max:10 },
-    { name:"Lab / Practical", score:8 + (i % 2), max:10 }
+  const comp = function(id, name, score, max, weight, status){
+    return {
+      id: id, name: name, score: score, max: max, weight: weight,
+      status: status || "published",
+      source: "Internal marks sheet (exam office)",
+      publishedAt: Edu.keyFromNow(-(6 + i)),
+      history: [{ at: Edu.keyFromNow(-(6 + i)), note: "Published " + score + "/" + max, by: "Exam Office" }]
+    };
+  };
+  const list = [
+    comp("ia1", "IA-1", ia1, 20, 15),
+    comp("ia2", "IA-2", ia2, 20, 15),
+    comp("ia3", "IA-3", ia3, 20, 20),
+    comp("asg", "Assignment", 8 + (i % 3), 10, 20),
+    comp("lab", "Lab / Practical", 8 + (i % 2), 10, 30)
   ];
+  // deliberate variety so every state is visible and testable
+  if(sub === "Chemistry") list[2] = comp("ia3", "IA-3", null, 20, 20, "pending");
+  if(sub === "English") list[4] = comp("lab", "Lab / Practical", null, 10, 30, "exempt");
+  if(sub === "History") list[3] = comp("asg", "Assignment", 0, 10, 20, "absent");
+  if(sub === "Physics") list[1] = comp("ia2", "IA-2", 0, 20, 15, "zero");
+  Edu.internals[sub] = list;
 });
+Edu.internalAudit = [];
 
 /* ---------------- exam seating ----------------
  * reporting / documents / updatedAt are published by the exam cell and are
@@ -743,6 +823,7 @@ Edu.save = function(){
       syllabus: Edu.syllabus, syncInbox: Edu.syncInbox, syncLog: Edu.syncLog, lastSync: Edu.lastSync,
       offlineExam: Edu.offlineExam || null, notifPrefs: Edu.notifPrefs,
       demoScenario: Edu.demoScenario || null,
+      internals: Edu.internals, internalAudit: Edu.internalAudit,
       userEmail: Edu.user.email, userPhone: Edu.user.phone,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
       concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
@@ -794,6 +875,8 @@ Edu.load = function(){
       if(s.offlineExam) Edu.offlineExam = s.offlineExam;
       if(s.notifPrefs) Edu.notifPrefs = s.notifPrefs;
       if(s.demoScenario) Edu.demoScenario = s.demoScenario;
+      if(s.internals) Edu.internals = s.internals;
+      if(s.internalAudit) Edu.internalAudit = s.internalAudit;
       if(s.userEmail) Edu.user.email = s.userEmail;
       if(s.userPhone) Edu.user.phone = s.userPhone;
       if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;

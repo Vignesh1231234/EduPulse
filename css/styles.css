@@ -882,3 +882,25 @@ details.nav-group[open] > summary.nav-section::after { content: "?"; }
 .offline-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .track-link { color: #a78bfa; font-weight: 600; }
+
+/* ============ Internal marks ============ */
+.internal-rules { margin-bottom: 16px; }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.rule-item { display: flex; gap: 8px; align-items: flex-start; }
+.ic-head-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.internal-comps { display: grid; gap: 6px; margin-top: 10px; }
+.internal-comp { border: 1px solid rgba(255,255,255,.07); border-radius: 10px; overflow: hidden; }
+.internal-comp summary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 9px 11px; cursor: pointer; list-style: none; }
+.internal-comp summary::-webkit-details-marker { display: none; }
+.ic-name { font-weight: 700; min-width: 84px; }
+.ic-score { font-family: monospace; font-size: 12.5px; }
+.ic-weight { font-size: 11px; color: var(--muted); }
+.ic-contrib { margin-left: auto; font-family: monospace; font-weight: 700; color: #34d399; }
+.ic-detail { padding: 0 11px 11px; display: grid; gap: 6px; }
+.ic-calc { font-family: monospace; font-size: 12.5px; background: rgba(255,255,255,.04); padding: 7px 9px; border-radius: 8px; }
+.ic-history { margin: 4px 0 0 18px; padding: 0; font-size: 12px; }
+.ic-detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ic-summary { margin-top: 10px; }
+.ic-summary summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.ic-summary-body { display: grid; gap: 4px; margin-top: 8px; font-family: monospace; font-size: 12.5px; }
+.audit-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }

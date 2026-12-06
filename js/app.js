@@ -665,7 +665,19 @@
   /* ---------------- modal ---------------- */
   function openModal(type){
     let html = "";
-    if(type === "assignment"){
+    if(type === "internal-edit"){
+      const edit = Edu.state.editInternal || {};
+      const comp = ((Edu.internals[edit.sub] || []).find(function(c){ return c.id === edit.id; })) || {};
+      html = `<div class="modal-title">Correct internal mark</div><div class="modal-sub">${esc(edit.sub || "")} · ${esc(comp.name || "")} · currently ${comp.status === "pending" ? "pending" : (comp.score + "/" + comp.max)}</div>
+        <form id="form-internal" class="form-grid" data-type="internal-edit">
+          <div class="form-grid-2">
+            <div class="field"><label>Score</label><input name="score" type="number" min="0" max="${comp.max || 100}" value="${comp.score == null ? "" : comp.score}" required/></div>
+            <div class="field"><label>Status</label><select name="status">${["published","absent","exempt","zero","pending"].map(function(s){ return `<option value="${s}" ${comp.status === s ? "selected" : ""}>${s}</option>`; }).join("")}</select></div>
+          </div>
+          <div class="field"><label>Reason (recorded in history)</label><input name="note" required placeholder="e.g. IA-2 revalued from 13 to 15"/></div>
+          <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Save correction</button></div>
+        </form>`;
+    } else if(type === "assignment"){
       html = `<div class="modal-title">New Assignment</div><div class="modal-sub">Add a task to your tracker</div>
         <form id="form-assignment" class="form-grid" data-type="assignment">
           <div class="field"><label>Title</label><input name="title" required placeholder="e.g. Physics Lab Report"/></div>
@@ -2428,25 +2440,98 @@
   }
 
   /* ---------------- internal marks ---------------- */
+  const INTERNAL_STATUS_META = {
+    published: ["green", "Published"],
+    pending: ["amber", "Pending"],
+    absent: ["red", "Absent · 0"],
+    exempt: ["blue", "Exempt"],
+    zero: ["red", "Zero (counts)"]
+  };
+
   function renderInternals(){
+    const rules = Edu.INTERNAL_RULES;
     const rows = Edu.SUBJECTS.map(function(sub){
       const comps = Edu.internals[sub] || [];
-      const total = comps.reduce(function(s,c){ return s + c.score; }, 0);
-      const max = comps.reduce(function(s,c){ return s + c.max; }, 0);
-      const pct = max ? Math.round(total / max * 100) : 0;
-      const g = Edu.gradeOf(pct);
+      const calc = Edu.internalTotal(comps);
+      const g = Edu.gradeOf(calc.percentage);
+      const componentRows = calc.lines.map(function(c){
+        const meta = INTERNAL_STATUS_META[c.kind] || INTERNAL_STATUS_META.published;
+        const arithmetic = c.kind === "exempt"
+          ? `Excluded: weight ${c.weight} is removed from the total (100 − ${c.weight} = ${100 - c.weight} available).`
+          : c.kind === "pending"
+            ? `No result yet · weight ${c.weight} not counted. The total stays provisional.`
+            : `(${c.effectiveScore} ÷ ${c.max}) × ${c.weight} = ${c.contribution.toFixed(2)}`;
+        const historic = (c.history || []).map(function(h){
+          return `<li>${esc(h.note)} <span class="muted small">· ${esc(h.by)} · ${Edu.fmtDate(Edu.dateFromKey(h.at))}</span></li>`;
+        }).join("");
+        return `<details class="internal-comp">
+          <summary>
+            <span class="ic-name">${esc(c.name)}</span>
+            <span class="ic-score">${c.kind === "exempt" ? "—" : c.kind === "pending" ? "awaiting" : (c.effectiveScore + " / " + c.max)}</span>
+            <span class="ic-weight">weight ${c.weight}</span>
+            <span class="ic-contrib">${c.contribution == null ? "—" : "+" + c.contribution.toFixed(2)}</span>
+            <span class="pill ${meta[0]}">${meta[1]}</span>
+          </summary>
+          <div class="ic-detail">
+            <div class="ic-calc">${esc(arithmetic)}</div>
+            <div class="muted small">Source: ${esc(c.source || "Internal marks sheet")}${c.publishedAt ? " · published " + Edu.fmtDate(Edu.dateFromKey(c.publishedAt)) : ""}</div>
+            ${historic ? `<div class="muted small">History:</div><ul class="ic-history">${historic}</ul>` : ""}
+            <div class="ic-detail-actions">
+              <button class="btn btn-ghost btn-sm" data-act="report-correction" data-sub="${esc(sub)}" data-record="${esc(c.name)} · ${c.kind === "pending" ? "awaiting result" : (c.effectiveScore + "/" + c.max)}">Report a discrepancy</button>
+              ${isTeacher() ? `<button class="btn btn-ghost btn-sm" data-act="internal-edit" data-sub="${esc(sub)}" data-id="${esc(c.id)}">Correct mark</button>` : ""}
+            </div>
+          </div>
+        </details>`;
+      }).join("");
+
       return `<div class="card internals-card">
-        <div class="card-head"><div><div class="card-title">${esc(sub)}</div><div class="card-sub">${esc(teacherOf(sub))}</div></div><span class="grade-badge">${g.letter}</span></div>
-        <div class="subj-score-row"><div class="subj-score">${total}<span class="subj-max">/ ${max}</span></div><div class="subj-pct">${pct}% · ${g.label}</div></div>
-        <div class="stack" style="gap:10px">
-          ${comps.map(function(c){
-            const cp = Math.round(c.score / c.max * 100);
-            return `<div class="mini-row"><div class="mini-head"><span>${esc(c.name)}</span><b>${c.score}/${c.max}</b></div><div class="progress"><i style="width:${cp}%; background:${cp>=75?"#10b981":cp>=50?"#f59e0b":"#f43f5e"}"></i></div></div>`;
-          }).join("")}
+        <div class="card-head">
+          <div><div class="card-title">${esc(sub)}</div><div class="card-sub">${esc(teacherOf(sub))}</div></div>
+          <div class="ic-head-badges">
+            ${calc.provisional ? `<span class="pill amber" title="A component has no published result yet">Provisional</span>` : `<span class="pill green">Published</span>`}
+            <span class="grade-badge">${g.letter}</span>
+          </div>
         </div>
+        <div class="subj-score-row">
+          <div class="subj-score">${calc.percentage.toFixed(2)}<span class="subj-max">%</span></div>
+          <div class="subj-pct">${calc.earned.toFixed(2)} / ${calc.availableWeight} weighted marks · ${g.label}</div>
+        </div>
+        ${calc.exemptWeight ? `<div class="muted small">Exemption applied: ${calc.exemptWeight} weight removed, percentage is out of ${calc.availableWeight}.</div>` : ""}
+        ${calc.provisional ? `<div class="muted small">Provisional because ${esc(calc.pendingNames.join(", "))} ${calc.pendingNames.length === 1 ? "has" : "have"} no published result (${calc.pendingWeight} weight). Received so far: ${calc.receivedPercentage.toFixed(2)}% of the weight marked. The published percentage assumes pending components score 0.</div>` : ""}
+        <div class="internal-comps">${componentRows}</div>
+        <details class="ic-summary">
+          <summary>Show the full calculation</summary>
+          <div class="ic-summary-body">
+            <div>Σ contributions = ${calc.earned.toFixed(2)}</div>
+            <div>Available weight = 100 − ${calc.exemptWeight} (exempt) = ${calc.availableWeight}</div>
+            <div>Percentage = ${calc.earned.toFixed(2)} ÷ ${calc.availableWeight} × 100 = <b>${calc.percentage.toFixed(2)}%</b></div>
+            <div class="muted small">${esc(rules.rounding)}</div>
+          </div>
+        </details>
       </div>`;
     }).join("");
-    return `<div class="marks-grid">${rows}</div>`;
+
+    return `<div class="card internal-rules">
+        <div class="card-head"><div><div class="card-title">How internal marks are calculated</div><div class="card-sub">${esc(rules.weights)}</div></div>${provPill("sample", "Sample data")}</div>
+        <div class="muted small" style="margin-bottom:6px"><b>Formula:</b> ${esc(rules.formula)}</div>
+        <div class="rule-grid">
+          ${Object.keys(rules.statuses).map(function(k){
+            const meta = INTERNAL_STATUS_META[k] || INTERNAL_STATUS_META.published;
+            return `<div class="rule-item"><span class="pill ${meta[0]}">${meta[1]}</span><span class="muted small">${esc(rules.statuses[k])}</span></div>`;
+          }).join("")}
+        </div>
+        <div class="muted small" style="margin-top:8px">Questioning a mark? Every component has <b>Report a discrepancy</b>; requests appear in the Help Centre tracker with a reference, owner and status history, and the server keeps an audit trail at <code>/api/audit</code>.</div>
+      </div>
+      ${Edu.internalAudit.length ? `<div class="card">
+        <div class="card-head"><div><div class="card-title">Internal marks audit trail</div><div class="card-sub">Every correction with the before/after total</div></div><span class="badge neutral">${Edu.internalAudit.length}</span></div>
+        <div class="stack" style="gap:8px">
+          ${Edu.internalAudit.map(function(a){
+            return `<div class="audit-row"><span class="pill violet">${esc(a.subject)} · ${esc(a.component)}</span>
+              <span class="muted small">${esc(a.before.status)} ${a.before.score == null ? "" : a.before.score} → ${esc(a.after.status)} ${a.after.score == null ? "" : a.after.score} · total ${Number(a.totalBefore).toFixed(2)}% → <b>${Number(a.totalAfter).toFixed(2)}%</b> · ${esc(a.note)} <span class="muted">by ${esc(a.actor)} · ${new Date(a.at).toLocaleString("en-IN")}</span></span></div>`;
+          }).join("")}
+        </div>
+      </div>` : ""}
+      <div class="marks-grid">${rows}</div>`;
   }
 
   /* ---------------- exam seating locator ---------------- */
@@ -2804,6 +2889,12 @@
       toast("Report a correction · " + (Edu.state.correctionSubject || "") + (Edu.state.correctionRecord ? " · " + Edu.state.correctionRecord : ""));
       return;
     }
+    if(act === "internal-edit"){
+      if(!isTeacher()){ toast("Teacher role required"); return; }
+      Edu.state.editInternal = { sub: actEl.getAttribute("data-sub"), id: actEl.getAttribute("data-id") };
+      openModal("internal-edit");
+      return;
+    }
     if(act === "open-file"){
       // Authorized download through the protected API; never a public blob URL.
       e.preventDefault();
@@ -3118,6 +3209,28 @@
       closeModal();
       toast("Task added");
       setView("projects");
+      return;
+    }
+    if(type === "internal-edit"){
+      if(!isTeacher()){ toast("Teacher role required"); return; }
+      const edit = Edu.state.editInternal || {};
+      const comp = ((Edu.internals[edit.sub] || []).find(function(c){ return c.id === edit.id; })) || null;
+      if(!comp){ toast("Component not found"); return; }
+      const score = form.querySelector('[name="score"]').value;
+      const status = form.querySelector('[name="status"]').value;
+      const note = form.querySelector('[name="note"]').value.trim();
+      const before = { score: comp.score, status: comp.status };
+      const totalBefore = Edu.internalTotal(Edu.internals[edit.sub]).percentage;
+      comp.score = score === "" ? null : Number(score);
+      comp.status = status;
+      comp.history = comp.history || [];
+      comp.history.push({ at: Edu.todayKey(), note: "Corrected " + (before.status === "pending" ? "pending" : (before.score + "/" + comp.max)) + " → " + (status === "pending" ? "pending" : (comp.score + "/" + comp.max)) + " · " + note, by: "Teacher (" + ((Edu.session && Edu.session.name) || "verified") + ")" });
+      const totalAfter = Edu.internalTotal(Edu.internals[edit.sub]).percentage;
+      Edu.internalAudit.unshift({ at: new Date().toISOString(), subject: edit.sub, component: comp.name, before: before, after: { score: comp.score, status: status }, note: note, actor: (Edu.session && Edu.session.usn) || "teacher", totalBefore: totalBefore, totalAfter: totalAfter });
+      Edu.save();
+      closeModal();
+      toast("Correction saved · total " + totalAfter.toFixed(2) + "% (was " + totalBefore.toFixed(2) + "%)");
+      setView("internals");
       return;
     }
     if(type === "concern"){
