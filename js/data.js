@@ -634,10 +634,12 @@ Edu.emergencyContacts = [
 Edu.emergencyReports = [];
 
 /* ---------------- automatic academic sync ---------------- */
+/* status: sample | connected | stale | failed. These sources are sample data
+ * in this build; a real deployment records the last successful import. */
 Edu.syncSources = [
-  { id:"sy1", name:"College Email", detail:"registrar@college.edu", connected:true, items:3 },
-  { id:"sy2", name:"Notice Board PDFs", detail:"Notices shared by departments", connected:true, items:2 },
-  { id:"sy3", name:"Student Portal", detail:"Authorized portal integration", connected:true, items:1 }
+  { id:"sy1", name:"College Email", detail:"registrar@college.edu", connected:true, items:3, status:"sample", lastImport:null },
+  { id:"sy2", name:"Notice Board PDFs", detail:"Notices shared by departments", connected:true, items:2, status:"sample", lastImport:null },
+  { id:"sy3", name:"Student Portal", detail:"Authorized portal integration", connected:false, items:1, status:"failed", lastImport:null, failure:"Portal login expired - reconnect with the college credentials." }
 ];
 
 Edu.syncInbox = [

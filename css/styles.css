@@ -876,3 +876,9 @@ details.nav-group[open] > summary.nav-section::after { content: "?"; }
 .guided-step.done .guided-num { background: rgba(16,185,129,.16); color: #34d399; }
 .guided-main { flex: 1; min-width: 0; }
 .guided-title { font-size: 13.5px; font-weight: 700; }
+
+/* ============ Offline exam copy ============ */
+.offline-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+.offline-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.track-link { color: #a78bfa; font-weight: 600; }

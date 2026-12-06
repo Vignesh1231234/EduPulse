@@ -144,13 +144,14 @@
     const feeDue = examFeeDue();
     const activeBacklogs = Edu.backlogs.filter(function(b){ return b.status === "active"; }).length;
     const cgpa = Edu.academics.cgpa;
-    const item = function(scope, name, pass, detail, fix){
-      return { scope: scope, name: name, pass: pass, detail: detail, fix: fix };
+    const ranAt = new Date().toISOString();
+    const item = function(scope, name, pass, detail, fix, to, unverified){
+      return { scope: scope, name: name, pass: pass, detail: detail, fix: fix, to: to || null, unverified: Boolean(unverified), ranAt: ranAt };
     };
     return {
       exam: [
-        item("Exam", "Attendance ≥ " + rules.minAttendance + "%", att.rate >= rules.minAttendance, att.rate + "% overall", "Attend more classes or submit an approved medical certificate."),
-        item("Exam", "Exam fees paid", feeDue === 0, feeDue ? "₹" + feeDue.toLocaleString("en-IN") + " due" : "All cleared", "Pay the exam fee in the Fees section."),
+        item("Exam", "Attendance ≥ " + rules.minAttendance + "%", att.rate >= rules.minAttendance, att.rate + "% overall", "Attend more classes or submit an approved medical certificate.", "/attendance", att.held === 0),
+        item("Exam", "Exam fees paid", feeDue === 0, feeDue ? "₹" + feeDue.toLocaleString("en-IN") + " due" : "All cleared", "Pay the exam fee in the Fees section.", "/fees", Edu.fees == null),
         item("Exam", "Internal marks ≥ " + rules.minInternal + "%", mk.avg >= rules.minInternal, mk.avg + "% average", "Improve internals by resubmitting assignments."),
         item("Exam", "CGPA ≥ " + rules.minCgpa.toFixed(1) + " / 10", cgpa >= rules.minCgpa, cgpa.toFixed(2) + " / 10 CGPA", "Clear backlogs and improve grades.")
       ],
@@ -1969,11 +1970,22 @@
     const rep = eligibilityReport();
     const att = Edu.overallAttendance();
     const examOk = rep.exam.every(function(x){ return x.pass; });
+    const failing = rep.exam.filter(function(x){ return !x.pass; });
+    // Eligible / At risk / Needs review, never a definite answer on missing data.
+    const unverified = failing.filter(function(x){ return x.unverified; });
+    const status = examOk ? "Eligible" : (unverified.length ? "Needs review" : (failing.length === 1 ? "At risk" : "Not eligible"));
+    const statusCls = status === "Eligible" ? "green" : status === "At risk" ? "amber" : "red";
     const row = function(x){
+      const label = x.pass ? "Eligible" : (x.unverified ? "Pending verification" : "Not eligible");
+      const cls = x.pass ? "green" : (x.unverified ? "amber" : "red");
       return `<div class="elig-row">
-        <span class="elig-mark ${x.pass ? "pass" : "fail"}">${x.pass ? "✓" : "✗"}</span>
-        <div class="elig-main"><div class="elig-name">${esc(x.name)}</div><div class="muted small">${esc(x.detail)}${x.pass ? "" : " · " + esc(x.fix)}</div></div>
-        <span class="pill ${x.pass ? "green" : "red"}">${x.pass ? "Eligible" : "Not eligible"}</span>
+        <span class="elig-mark ${x.pass ? "pass" : "fail"}">${x.pass ? "✓" : (x.unverified ? "?" : "✗")}</span>
+        <div class="elig-main">
+          <div class="elig-name">${esc(x.name)}</div>
+          <div class="muted small"><b>Rule:</b> ${esc(x.name)} · <b>Input:</b> ${esc(x.detail)}</div>
+          ${x.pass ? "" : `<div class="muted small"><b>Next:</b> ${esc(x.fix)}${x.to ? ` · <a class="track-link" href="#${esc(x.to)}">Open ${esc(x.to)} →</a>` : ""}</div>`}
+        </div>
+        <span class="pill ${cls}">${label}</span>
       </div>`;
     };
     const subjRows = Edu.SUBJECTS.map(function(s){
@@ -1983,7 +1995,7 @@
     }).join("");
     return `
       <div class="stat-grid">
-        <div class="card stat-card"><div class="stat-icon ${examOk ? "si-green" : "si-rose"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="stat-meta"><div class="stat-label">Exam Eligibility</div><div class="stat-value">${examOk ? "Eligible" : "Not yet"}</div><div class="stat-sub">${rep.exam.filter(function(x){ return x.pass; }).length}/${rep.exam.length} criteria met</div></div></div>
+        <div class="card stat-card"><div class="stat-icon ${examOk ? "si-green" : "si-rose"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="stat-meta"><div class="stat-label">Exam Eligibility</div><div class="stat-value"><span class="pill ${statusCls}">${status}</span></div><div class="stat-sub">${rep.exam.filter(function(x){ return x.pass; }).length}/${rep.exam.length} criteria met${unverified.length ? " · " + unverified.length + " awaiting verification" : ""}</div></div></div>
         <div class="card stat-card"><div class="stat-icon ${att.rate >= 75 ? "si-green" : "si-amber"}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Attendance</div><div class="stat-value">${att.rate}%</div><div class="stat-sub">Minimum required: ${Edu.eligibilityRules.minAttendance}%</div></div></div>
         <div class="card stat-card"><div class="stat-icon si-violet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.5 13l1.5 1.5L22 11"/></svg></div><div class="stat-meta"><div class="stat-label">CGPA · SGPA (scale /10)</div><div class="stat-value">${Edu.academics.cgpa.toFixed(2)} · ${Edu.academics.sgpa.toFixed(2)}</div><div class="stat-sub">${Edu.academics.creditsEarned}/${Edu.academics.creditsTotal} credits earned</div></div></div>
       </div>
@@ -2325,13 +2337,28 @@
     return " · stale (not synced in " + Math.round(hrs/24) + " days)";
   }
 
+  /* Source-specific status: Sample, Connected, Stale or Failed. */
+  function sourceStatus(s){
+    if(s.status === "failed" || !s.connected) return "Failed";
+    if(s.status === "sample" && !s.lastImport) return "Sample";
+    if(s.lastImport){
+      const days = (Date.now() - new Date(s.lastImport).getTime()) / 864e5;
+      return days > 7 ? "Stale" : "Connected";
+    }
+    return "Connected";
+  }
+
   function renderSync(){
     const pending = Edu.syncInbox.filter(function(x){ return !x.processed; });
     const failures = Edu.syncLog.filter(function(l){ return !l.ok; });
     const sourceCards = Edu.syncSources.map(function(s){
+      const status = sourceStatus(s);
+      const cls = status === "Connected" ? "green" : status === "Stale" ? "amber" : status === "Failed" ? "red" : "neutral";
+      const icon = status === "Connected" ? "✓" : status === "Stale" ? "!" : status === "Failed" ? "✕" : "·";
+      const last = s.lastImport ? "Last import " + new Date(s.lastImport).toLocaleString("en-IN") : (status === "Sample" ? "Sample data - no real import yet" : "No successful import recorded");
       return `<div class="card stat-card">
-        <div class="stat-icon ${s.connected ? "si-green" : "si-rose"}">${s.connected ? "✓" : "✕"}</div>
-        <div class="stat-meta"><div class="stat-label">${esc(s.name)}</div><div class="stat-value" style="font-size:15px">${s.connected ? "Connected" : "Disconnected"}</div><div class="stat-sub">${esc(s.detail)}</div></div>
+        <div class="stat-icon ${status === "Connected" ? "si-green" : status === "Failed" ? "si-rose" : "si-amber"}">${icon}</div>
+        <div class="stat-meta"><div class="stat-label">${esc(s.name)}</div><div class="stat-value" style="font-size:15px"><span class="pill ${cls}">${status}</span></div><div class="stat-sub">${esc(s.detail)}</div><div class="stat-sub muted small">${esc(last)}</div>${s.failure ? `<div class="stat-sub" style="color:#fb7185">${esc(s.failure)}</div>` : ""}</div>
       </div>`;
     }).join("");
     const inbox = Edu.syncInbox.map(function(x){
@@ -2495,9 +2522,11 @@
 
   function renderSeating(){
     const st = Edu.state.seating || {};
-    const examId = st.examId || (Edu.seating[0] && Edu.seating[0].id);
+    // Reopen the saved offline copy by default (works after a refresh or offline).
+    const examId = st.examId || (Edu.offlineExam && Edu.offlineExam.plan.id) || (Edu.seating[0] && Edu.seating[0].id);
     const usn = st.usn || (Edu.session && Edu.session.usn) || "";
     const plan = Edu.seating.find(function(x){ return x.id === examId; });
+    const offline = Edu.offlineExam;
     const result = st.result;
     return `
       <div class="card form-card">
@@ -2520,7 +2549,14 @@
           ${plan.rooms.map(function(r){ return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">Room ${esc(r.room)}</div><div class="teacher-name">Block ${esc(r.block)} · ${r.rows} rows × ${r.seatsPerRow} seats</div></div><span class="pill blue">${r.rows * r.seatsPerRow} seats</span></div>`; }).join("")}
         </div>
       </div>` : ""}
-      ${examDayCard(plan || Edu.seating[0], usn)}`;
+      ${offline ? `<div class="card offline-banner">
+        <div><b>Offline copy</b> · ${esc(offline.plan.exam)} saved ${Edu.fmtDateTime(offline.savedAt)} on this device.</div>
+        <div class="offline-actions">
+          <button class="btn btn-ghost btn-sm" data-act="exam-offline-open" data-id="${esc(offline.plan.id)}">Reopen</button>
+          <button class="btn btn-ghost btn-sm" data-act="exam-offline-remove">Remove</button>
+        </div>
+      </div>` : ""}
+      ${examDayCard(plan || (offline && offline.plan) || Edu.seating[0], usn)}`;
   }
 
   const renderers = {
@@ -2726,10 +2762,24 @@
       const plan = Edu.seating.find(function(x){ return x.id === id; });
       if(plan){
         Edu.offlineExam = { plan: plan, savedAt: new Date().toISOString() };
+        Edu.state.seating = Object.assign({}, Edu.state.seating, { examId: plan.id });
         Edu.save();
-        toast("Exam card saved for offline use");
+        toast("Exam card saved · reopen it any time, even offline");
         setView("seating");
       }
+      return;
+    }
+    if(act === "exam-offline-open"){
+      Edu.state.seating = Object.assign({}, Edu.state.seating, { examId: id });
+      setView("seating");
+      toast("Offline copy reopened");
+      return;
+    }
+    if(act === "exam-offline-remove"){
+      Edu.offlineExam = null;
+      Edu.save();
+      toast("Offline copy removed");
+      setView("seating");
       return;
     }
     if(act === "copy-exam"){
