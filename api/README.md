@@ -186,12 +186,12 @@ role checks stay unchanged.
 | POST | /api/auth/login | anyone | { usn, password } -> { token, user } |
 | GET | /api/auth/me | signed in | current account |
 | GET | /api/eligibility | student/faculty/staff | attendance, SGPA/CGPA, eligibility checks |
-| GET | /api/corrections | student: own · faculty: their subjects · staff: all | correction requests |
+| GET | /api/corrections | student: own ï¿½ faculty: their subjects ï¿½ staff: all | correction requests |
 | POST | /api/corrections | student | request a correction (needs Idempotency-Key) |
 | POST | /api/corrections/{id}/decision | faculty of the subject | approve/reject (needs Idempotency-Key) |
 | POST | /api/admin/attendance | faculty of the subject | mark P/L/A/ML |
 | GET | /api/admin/attendance/status | student own / faculty / staff | read one status |
-| GET | /api/audit | student: own history · staff: all | who changed what and when |
+| GET | /api/audit | student: own history ï¿½ staff: all | who changed what and when |
 
 Send the token as Authorization: Bearer <token>.
 
@@ -226,7 +226,7 @@ correction-approval workflow (attendance updated once + audit trail), and eligib
 
 | URL | What |
 |---|---|
-| https://edupulse-api.azurewebsites.net/api | Service overview: every endpoint, auth, policies, sandbox accounts |
+| https://edupulse-api.azurewebsites.net/api/docs | Service overview: every endpoint, auth, policies, sandbox accounts |
 | https://edupulse-api.azurewebsites.net/api/swagger/index.html | Swagger UI (try it out) |
 | https://edupulse-api.azurewebsites.net/api/openapi.json | OpenAPI 3.0 document (also committed as pi/openapi.json) |
 | https://edupulse-api.azurewebsites.net/api/health | Health, data mode, docs links |
