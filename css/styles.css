@@ -914,3 +914,5 @@ details.nav-group[open] > summary.nav-section::after { content: "?"; }
     scroll-behavior: auto !important;
   }
 }
+
+.official-note { margin: 6px 0; padding: 7px 10px; border-radius: 8px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); font-size: 12px; }

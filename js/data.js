@@ -199,13 +199,25 @@ Edu.gradeOf = function(pct){
   return { letter:"F", points:0.0, label:"Fail" };
 };
 
-Edu.subjectPercent = function(sub){
-  const m = Edu.marks[sub];
-  if(!m) return 0;
-  const ts = (m.exams||[]).reduce(function(s,e){ return s+e.score; },0);
-  const tm = (m.exams||[]).reduce(function(s,e){ return s+e.max; },0);
-  return tm>0 ? Math.min(100, Math.round((100*ts)/tm)) : 0;
+/* One derivation for the headline, the chart and the detail list. */
+Edu.subjectMarkDetail = function(sub){
+  const m = Edu.marks[sub] || {};
+  const exams = m.exams || [];
+  const earned = exams.reduce(function(s,e){ return s + (Number(e.score)||0); }, 0);
+  const possible = exams.reduce(function(s,e){ return s + (Number(e.max)||0); }, 0);
+  const official = m.max ? { score: Number(m.score)||0, max: Number(m.max), pct: Math.round(100*(Number(m.score)||0)/Number(m.max)) } : null;
+  const pct = possible > 0 ? Math.min(100, Math.round(100*earned/possible)) : (official ? official.pct : 0);
+  return {
+    earned: possible > 0 ? earned : null,
+    possible: possible > 0 ? possible : null,
+    pct: pct,
+    examCount: exams.length,
+    official: official,
+    differs: Boolean(official && possible > 0 && official.score !== earned)
+  };
 };
+
+Edu.subjectPercent = function(sub){ return Edu.subjectMarkDetail(sub).pct; };
 
 Edu.overallMarks = function(){
   let sum=0, count=0, best=null, worst=null;

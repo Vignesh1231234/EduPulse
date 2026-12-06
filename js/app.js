@@ -1397,6 +1397,7 @@
 
     const subjectCards = sorted.map(function(s){
       const m = s.m;
+      const d = Edu.subjectMarkDetail(s.sub);
       const g = Edu.gradeOf(s.p);
       const color = s.p>=80 ? "#10b981" : (s.p>=60 ? "#3b82f6" : "#f43f5e");
       const exams = (m.exams||[]).map(function(e){
@@ -1410,9 +1411,10 @@
           <div class="grade-badge" style="color:${color}">${g.letter}</div>
         </div>
         <div class="subj-score-row">
-          <div class="subj-score">${m.score}<span class="subj-max">/ ${m.max}</span></div>
-          <div class="subj-pct">${s.p}% · ${g.label}</div>
+          <div class="subj-score">${d.earned != null ? d.earned : (d.official ? d.official.score : 0)}<span class="subj-max">/ ${d.possible != null ? d.possible : (d.official ? d.official.max : "–")}</span></div>
+          <div class="subj-pct">${d.pct}% · ${g.label} <span class="muted small">· ${d.examCount} exam(s) itemized</span></div>
         </div>
+        ${d.differs ? `<div class="official-note">Official sheet total: <b>${d.official.score}/${d.official.max}</b> (${d.official.pct}%). The itemized exams above sum to ${d.earned}/${d.possible}; the difference is moderation not itemized here.</div>` : ""}
         <div class="progress"><i style="width:${s.p}%; background:${color}"></i></div>
         <div class="exam-list">${exams}</div>
         <button class="btn btn-ghost btn-sm" data-act="report-correction" data-sub="${esc(s.sub)}" data-record="${esc(s.p)}% overall">Report a correction</button>
@@ -2409,6 +2411,10 @@
   function renderSync(){
     const pending = Edu.syncInbox.filter(function(x){ return !x.processed; });
     const failures = Edu.syncLog.filter(function(l){ return !l.ok; });
+    // The summary is derived from the individual source statuses, never typed by hand.
+    const statusCounts = { Connected: 0, Sample: 0, Stale: 0, Failed: 0 };
+    Edu.syncSources.forEach(function(s){ statusCounts[sourceStatus(s)]++; });
+    const failedSources = Edu.syncSources.filter(function(s){ return sourceStatus(s) === "Failed"; });
     const sourceCards = Edu.syncSources.map(function(s){
       const status = sourceStatus(s);
       const cls = status === "Connected" ? "green" : status === "Stale" ? "amber" : status === "Failed" ? "red" : "neutral";
@@ -2438,8 +2444,9 @@
           <div class="muted-note">Updates are applied to Assignments, Exam History and Proctorship automatically.</div>
         </div>
         <div class="sync-hero-side">
-          <div class="muted small"><strong>Academic sync:</strong> ${Edu.lastSync ? "last run " + new Date(Edu.lastSync).toLocaleString("en-IN") : "never run"}${syncStaleness(Edu.lastSync)} · sources: ${Edu.syncSources.filter(function(s){ return s.connected; }).length}/${Edu.syncSources.length} connected · applied: assignments, exam history, proctorship ${provPill("saved", "Saved on this device")}</div>
-          <div class="muted small" style="margin-top:4px"><strong>Failures:</strong> ${failures.length ? failures.length + " · latest: " + esc(failures[0].text) : "none"}</div>
+          <div class="muted small"><strong>Academic sync:</strong> ${Edu.lastSync ? "last run " + new Date(Edu.lastSync).toLocaleString("en-IN") : "never run"}${syncStaleness(Edu.lastSync)} · sources: ${statusCounts.Connected} connected · ${statusCounts.Sample} sample · ${statusCounts.Stale} stale · ${statusCounts.Failed} failed · applied: assignments, exam history, proctorship ${provPill("saved", "Saved on this device")}</div>
+          <div class="muted small" style="margin-top:4px"><strong>Latest attempt:</strong> ${Edu.lastSync ? new Date(Edu.lastSync).toLocaleString("en-IN") : "none recorded"} · <strong>Last successful import:</strong> ${Edu.lastSync ? new Date(Edu.lastSync).toLocaleString("en-IN") : "none"}</div>
+          <div class="muted small" style="margin-top:4px"><strong>Failures:</strong> ${failedSources.length || failures.length ? [].concat(failedSources.map(function(s){ return esc(s.name) + " (" + esc(s.failure || "source unavailable") + ")"; }), failures.map(function(l){ return esc(l.text); })).slice(0,3).join(" · ") : "none"}${failedSources.length ? " · affected records: inbox items from " + failedSources.map(function(s){ return esc(s.name); }).join(", ") : ""}</div>
           <div class="muted small" style="margin-top:4px">Separate from “API contacted” in the top bar: that only means read access to the API succeeded, not that academic data was synchronised.</div>
           <button class="btn btn-primary" data-act="run-sync" ${pending.length ? "" : "disabled"}>${pending.length ? "Sync now · " + pending.length + " new" : "All synced"}</button>
           <button class="btn btn-ghost btn-sm" data-act="retry-sync" ${failures.length ? "" : "disabled"}>Retry failed</button>
@@ -2447,7 +2454,7 @@
       </div>
       <div class="split-grid">
         <div class="stack">
-          <div class="card-head" style="margin:4px 2px 0"><div class="card-title">Inbox</div><span class="badge neutral">${Edu.syncInbox.length} items</span></div>
+          <div class="card-head" style="margin:4px 2px 0"><div class="card-title">Inbox</div><span class="badge neutral">${Edu.syncInbox.length} items</span>${provPill("sample", "Prepared sample")}</div>
           ${inbox}
         </div>
         <div class="stack">
@@ -2535,12 +2542,12 @@
           <div><div class="card-title">${esc(sub)}</div><div class="card-sub">${esc(teacherOf(sub))}</div></div>
           <div class="ic-head-badges">
             ${calc.provisional ? `<span class="pill amber" title="A component has no published result yet">Provisional</span>` : `<span class="pill green">Published</span>`}
-            <span class="grade-badge">${g.letter}</span>
+            ${calc.provisional ? `<span class="pill neutral" title="The letter grade is only issued for a publishable result">Grade withheld</span>` : `<span class="grade-badge">${g.letter}</span>`}
           </div>
         </div>
         <div class="subj-score-row">
-          <div class="subj-score">${calc.percentage.toFixed(2)}<span class="subj-max">%</span></div>
-          <div class="subj-pct">${calc.earned.toFixed(2)} / ${calc.availableWeight} weighted marks · ${g.label}</div>
+          <div class="subj-score">${calc.receivedPercentage.toFixed(2)}<span class="subj-max">% on marked work</span></div>
+          <div class="subj-pct">${calc.earned.toFixed(2)} weighted points earned${calc.pendingWeight ? ` · ${calc.pendingWeight} points pending` : ""}${calc.exemptWeight ? ` · ${calc.exemptWeight} exempt` : ""}${calc.provisional ? ` · provisional ${calc.percentage.toFixed(2)}% if pending score 0` : ` · ${g.label}`}</div>
         </div>
         ${calc.exemptWeight ? `<div class="muted small">Exemption applied: ${calc.exemptWeight} weight removed, percentage is out of ${calc.availableWeight}.</div>` : ""}
         ${calc.provisional ? `<div class="muted small">Provisional because ${esc(calc.pendingNames.join(", "))} ${calc.pendingNames.length === 1 ? "has" : "have"} no published result (${calc.pendingWeight} weight). Received so far: ${calc.receivedPercentage.toFixed(2)}% of the weight marked. The published percentage assumes pending components score 0.</div>` : ""}
@@ -2573,7 +2580,8 @@
         <div class="stack" style="gap:8px">
           ${Edu.internalAudit.map(function(a){
             return `<div class="audit-row"><span class="pill violet">${esc(a.subject)} · ${esc(a.component)}</span>
-              <span class="muted small">${esc(a.before.status)} ${a.before.score == null ? "" : a.before.score} → ${esc(a.after.status)} ${a.after.score == null ? "" : a.after.score} · total ${Number(a.totalBefore).toFixed(2)}% → <b>${Number(a.totalAfter).toFixed(2)}%</b> · ${esc(a.note)} <span class="muted">by ${esc(a.actor)} · ${new Date(a.at).toLocaleString("en-IN")}</span></span></div>`;
+              <span class="muted small">${esc(a.before.status)} ${a.before.score == null ? "" : a.before.score} → ${esc(a.after.status)} ${a.after.score == null ? "" : a.after.score} · total ${Number(a.totalBefore).toFixed(2)}% → <b>${Number(a.totalAfter).toFixed(2)}%</b> · ${esc(a.note)} <span class="muted">by ${esc(a.actor)} · ${new Date(a.at).toLocaleString("en-IN")}</span></span>
+              ${a.ref ? `<button class="btn btn-ghost btn-sm" data-act="report-correction" data-sub="${esc(a.subject)}" data-record="${esc(a.component)} · case ${esc(a.ref)}">Open case ${esc(a.ref)}</button>` : ""}</div>`;
           }).join("")}
         </div>
       </div>` : ""}
@@ -2622,6 +2630,55 @@
     toast("Calendar file downloaded");
   }
 
+  /* Self-contained exam card: one HTML file, inline CSS, no network needed.
+   * This is what makes the saved card open with the connection disconnected. */
+  function standaloneExamCard(plan, usn){
+    const seat = seatFor(usn || "1NH23CS294", plan);
+    const updated = plan.updatedAt ? Edu.fmtDate(Edu.dateFromKey(plan.updatedAt)) : "unknown";
+    const docs = (plan.documents || []).map(function(d){ return "<li>" + esc(d) + "</li>"; }).join("") || "<li>Documents not published</li>";
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>${esc(plan.exam)} · EduPulse exam card</title>
+<style>
+  body{margin:0;padding:24px;background:#f4f4f7;color:#111;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .card{max-width:560px;margin:0 auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  h1{font-size:20px;margin:0 0 4px} .sub{color:#555;font-size:13px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .fact{border:1px solid #e3e3ea;border-radius:10px;padding:10px}
+  .k{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#666;font-weight:700}
+  .v{font-size:15px;font-weight:700;margin-top:2px}
+  ul{margin:6px 0 0 18px;padding:0}
+  .foot{margin-top:16px;font-size:12px;color:#666;border-top:1px dashed #ddd;padding-top:10px}
+  .pill{display:inline-block;background:#fff4e0;color:#8a5a00;border:1px solid #f0d9a8;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;text-transform:uppercase}
+  @media print{body{background:#fff;padding:0}.card{box-shadow:none}}
+</style></head>
+<body>
+  <div class="card">
+    <span class="pill">Offline copy</span>
+    <h1>${esc(plan.exam)}</h1>
+    <div class="sub">${esc(plan.subject)} · ${Edu.fmtFull(Edu.dateFromKey(plan.date))}</div>
+    <div class="grid">
+      <div class="fact"><div class="k">Reporting</div><div class="v">${esc(plan.reporting || "Check with exam cell")}</div></div>
+      <div class="fact"><div class="k">Exam time</div><div class="v">${esc(plan.time)}</div></div>
+      <div class="fact"><div class="k">Room</div><div class="v">${esc(seat.room)} · Block ${esc(seat.block)}</div></div>
+      <div class="fact"><div class="k">Seat</div><div class="v">Row ${seat.row} · Seat ${seat.seat}</div></div>
+    </div>
+    <div class="k">Bring</div><ul>${docs}</ul>
+    <div class="foot">Student ${esc(usn || "")} · exam cell last updated ${esc(updated)} · ${esc(plan.updatedBy || "Exam Cell")}<br/>
+    Saved ${Edu.fmtDateTime(new Date().toISOString())} · this file works without a connection. Verify details with the exam cell.</div>
+  </div>
+</body></html>`;
+  }
+
+  function downloadText(text, filename, type){
+    const blob = new Blob([text], { type: type || "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
   /* One exam-day card: subject, reporting time, room, seat, documents,
    * when the exam cell last updated it, calendar export and offline copy. */
   function examDayCard(plan, usn){
@@ -2645,6 +2702,7 @@
       <div class="exam-actions">
         <button class="btn btn-ghost btn-sm" data-act="exam-ics" data-id="${esc(plan.id)}">Add to calendar</button>
         <button class="btn btn-ghost btn-sm" data-act="exam-offline" data-id="${esc(plan.id)}">Save offline copy</button>
+        <button class="btn btn-ghost btn-sm" data-act="exam-export" data-id="${esc(plan.id)}" title="Downloads a single HTML file with no external dependencies">Download card</button>
         <button class="btn btn-ghost btn-sm" data-act="print" data-print="examCard">Print</button>
         <button class="btn btn-ghost btn-sm" data-act="copy-exam" data-id="${esc(plan.id)}">Copy details</button>
       </div>
@@ -2897,6 +2955,14 @@
         Edu.save();
         toast("Exam card saved · reopen it any time, even offline");
         setView("seating");
+      }
+      return;
+    }
+    if(act === "exam-export"){
+      const plan = Edu.seating.find(function(x){ return x.id === id; });
+      if(plan){
+        downloadText(standaloneExamCard(plan, (Edu.session && Edu.session.usn) || "1NH23CS294"), "edupulse-exam-card-" + plan.id + ".html");
+        toast("Exam card downloaded · opens without a connection");
       }
       return;
     }
@@ -3294,10 +3360,11 @@
       comp.history = comp.history || [];
       comp.history.push({ at: Edu.todayKey(), note: "Corrected " + (before.status === "pending" ? "pending" : (before.score + "/" + comp.max)) + " → " + (status === "pending" ? "pending" : (comp.score + "/" + comp.max)) + " · " + note, by: "Teacher (" + ((Edu.session && Edu.session.name) || "verified") + ")" });
       const totalAfter = Edu.internalTotal(Edu.internals[edit.sub]).percentage;
-      Edu.internalAudit.unshift({ at: new Date().toISOString(), subject: edit.sub, component: comp.name, before: before, after: { score: comp.score, status: status }, note: note, actor: (Edu.session && Edu.session.usn) || "teacher", totalBefore: totalBefore, totalAfter: totalAfter });
+      const caseRef = "IM-" + Date.now().toString(36).toUpperCase();
+      Edu.internalAudit.unshift({ at: new Date().toISOString(), ref: caseRef, subject: edit.sub, component: comp.name, before: before, after: { score: comp.score, status: status }, note: note, actor: (Edu.session && Edu.session.usn) || "teacher", totalBefore: totalBefore, totalAfter: totalAfter });
       Edu.save();
       closeModal();
-      toast("Correction saved · total " + totalAfter.toFixed(2) + "% (was " + totalBefore.toFixed(2) + "%)");
+      toast("Correction saved · case " + caseRef + " · total " + totalAfter.toFixed(2) + "% (was " + totalBefore.toFixed(2) + "%)");
       setView("internals");
       return;
     }
