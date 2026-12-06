@@ -415,7 +415,7 @@
       const err = el.querySelector("#loginError");
       const submitBtn = el.querySelector("#loginSubmit");
       err.textContent = "";
-      if(!/^[A-Z0-9]{6,14}$/.test(usn)){ err.textContent = "Enter a valid USN (6–14 letters or digits)."; return; }
+      if(!/^[A-Z0-9-]{6,14}$/.test(usn)){ err.textContent = "Enter a valid USN (6–14 letters, digits or hyphens)."; return; }
       const dobDate = parseDob(dobRaw);
       if(!dobDate || dobDate >= new Date()){ err.textContent = "Enter your date of birth as YYYY-MM-DD (or DD-MM-YYYY)."; return; }
       const age = (Date.now() - dobDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
