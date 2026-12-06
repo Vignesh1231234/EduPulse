@@ -81,11 +81,12 @@
   function setApiBadge(online, mode){
     const el = document.getElementById("apiStatus");
     if(!el) return;
+    Edu.apiOnline = Boolean(online);
     el.className = "api-badge " + (online ? "online" : "offline");
-    el.textContent = online ? "● Live API" : "● Local data";
+    el.textContent = online ? "● Live API" : "● Sample data";
     el.title = online
       ? "Connected to " + (window.EduAPI ? EduAPI.base : "the API") + (mode ? " · data: " + mode : "")
-      : "API unreachable right now - the app is using local data";
+      : "API unreachable right now - the app is showing sample data";
   }
 
   function apiFirstLoad(){
@@ -886,6 +887,49 @@
   }
 
   /* ---------------- dashboard ---------------- */
+  /* Where a record came from, shown next to it: Live (API), Sample (seeded
+   * demo), or Saved on this device (local storage only). */
+  function provPill(kind, label){
+    const map = {
+      live: ["prov-live", "Live", "Fetched from the college API"],
+      sample: ["prov-sample", "Sample", "Synthetic demo data, not your records"],
+      saved: ["prov-saved", "Saved on this device", "Stored in this browser only - not on the college server"],
+      server: ["prov-live", "Live · server", "Stored on the college server and reloaded from the API"]
+    };
+    const m = map[kind] || map.sample;
+    return `<span class="prov ${m[0]}" title="${esc(m[2])}">${esc(label || m[1])}</span>`;
+  }
+
+  function todaySection(upcoming, att){
+    const next = upcoming && upcoming[0];
+    const risk = Edu.SUBJECTS.map(function(s){ return { s: s, st: Edu.subjectStats(s) }; })
+      .filter(function(x){ return x.st.rate < Edu.eligibilityRules.minAttendance; })
+      .sort(function(a,b){ return a.st.rate - b.st.rate; });
+    const exams = (Edu.exams || []).filter(function(e){ return e.date >= Edu.todayKey(); })
+      .sort(function(a,b){ return a.date.localeCompare(b.date); });
+    const nextExam = exams[0];
+    return `<section class="today-grid" aria-label="Today">
+      <a class="card today-card" href="#${next ? "/assignments/" + encodeURIComponent(next.id) : "/assignments"}">
+        <div class="today-kicker">Due next</div>
+        <div class="today-title">${next ? esc(next.title) : "Nothing due"}</div>
+        <div class="today-sub">${next ? esc(next.subject) + " · due " + Edu.fmtDate(Edu.dateFromKey(next.due)) : "All caught up"}</div>
+        <span class="today-go">${next ? "Open assignment →" : "View assignments →"}</span>
+      </a>
+      <a class="card today-card ${risk.length ? "today-warn" : ""}" href="#/attendance">
+        <div class="today-kicker">Attendance at risk</div>
+        <div class="today-title">${risk.length ? risk[0].st.rate + "% · " + esc(risk[0].s) : att.rate + "% · on track"}</div>
+        <div class="today-sub">${risk.length ? risk.slice(0,3).map(function(x){ return esc(x.s) + " " + x.st.rate + "%"; }).join(" · ") : "Every subject is above " + Edu.eligibilityRules.minAttendance + "%"}</div>
+        <span class="today-go">Review attendance →</span>
+      </a>
+      <a class="card today-card" href="#/exams">
+        <div class="today-kicker">Upcoming exam</div>
+        <div class="today-title">${nextExam ? esc(nextExam.name) : "No exam scheduled"}</div>
+        <div class="today-sub">${nextExam ? esc(nextExam.subject) + " · " + Edu.fmtDate(Edu.dateFromKey(nextExam.date)) : "Check Exam History for updates"}</div>
+        <span class="today-go">Exam history →</span>
+      </a>
+    </section>`;
+  }
+
   function needsAttentionSection(overdue, upcoming){
     const next = upcoming && upcoming[0];
     const items = [];
@@ -913,7 +957,9 @@
       const route = /fee/i.test(b.name) ? "/fees" : (/attendance/i.test(b.name) ? "/attendance" : "/marks");
       items.push(`<a class="attention-item warn" href="#${route}">
         <span class="attention-icon">🚧</span>
-        <span class="attention-main"><strong>Eligibility blocker: ${esc(b.name)}</strong><span class="muted small">${esc(b.detail)} · ${esc(b.fix || "")}</span></span>
+        <span class="attention-main"><strong>Eligibility blocker</strong>
+          <span class="muted small"><b>Rule:</b> ${esc(b.name)} · <b>Your record:</b> ${esc(b.detail)}</span>
+          <span class="muted small"><b>Next:</b> ${esc(b.fix || "Open the relevant record")}</span></span>
         <span class="attention-go">Fix →</span></a>`);
     });
 
@@ -955,7 +1001,9 @@
       <div class="greet">
         <h2>Good ${Edu.timeOfDay()}, ${Edu.user.name.split(" ")[0]}!</h2>
         <p>Your academic pulse for ${Edu.fmtFull(new Date())}.</p>
+        <div class="prov-row">${provPill(Edu.apiOnline ? "live" : "sample", Edu.apiOnline ? "Live API" : "Sample data")}${Edu.hadSavedState ? provPill("saved") : ""}</div>
       </div>
+      ${todaySection(upcoming, att)}
       <div class="stat-grid">${stats.map(statCard).join("")}</div>
       ${needsAttentionSection(overdue, upcoming)}
       <div class="dash-grid">
@@ -1219,6 +1267,7 @@
       const submission = a.submission ? `
         <div class="assign-submission">
           <span class="pill violet">PDF · ${esc(a.submission.file || a.submission.fileName || "submission.pdf")}</span>
+          ${a.submission.backend === "saved" ? provPill("server") : provPill("saved")}
           ${a.submission.fileUrl ? `<a class="pill" href="#" data-act="open-file" data-url="${esc(a.submission.fileUrl)}" data-file="${esc(a.submission.file || '')}">Open file</a>` : ""}
           <span class="pill green">${esc(teacher)} notified</span>
           <span class="muted small">Submitted ${Edu.fmtDateTime(a.submission.submittedAt || a.submission.date)}${a.submission.receiptId ? " · Receipt " + esc(a.submission.receiptId) : ""}</span>
@@ -1326,7 +1375,7 @@
           <span class="badge ${b[0]}"><i></i>${b[1]}</span>
         </div>
         <div class="fee-actions">
-          ${x.status !== "paid" ? `<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}" title="Demo checkout - no real money is charged">Pay now (demo)</button>` : `<span class="pill green">Receipt saved</span>`}
+          ${x.status !== "paid" ? `${provPill("sample", "Demo payment")}<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}" title="Demo checkout - no real money is charged">Pay now (demo)</button>` : `<span class="pill green">Receipt saved</span>${provPill("saved", "Saved on this device")}`}
         </div>
       </div>`;
     }).join("");
@@ -1334,7 +1383,7 @@
     return `
       <div class="stat-grid">
         <div class="card stat-card"><div class="stat-icon si-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 11h18M5 7l2 10h10l2-10"/></svg></div><div class="stat-meta"><div class="stat-label">Total Due</div><div class="stat-value">₹${totalDue.toLocaleString("en-IN")}</div><div class="stat-sub">${pendingCount} item(s) pending</div></div></div>
-        <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Total Paid</div><div class="stat-value">₹${totalPaid.toLocaleString("en-IN")}</div><div class="stat-sub">Receipts stored locally</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Total Paid</div><div class="stat-value">₹${totalPaid.toLocaleString("en-IN")}</div><div class="stat-sub">Receipts saved on this device</div></div></div>
         <div class="card stat-card"><div class="stat-icon si-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Next Due</div><div class="stat-value">${pendingCount ? Edu.fmtShort(Edu.dateFromKey(Edu.fees.filter(function(x){return x.status!=='paid';}).sort(function(a,b){return a.due.localeCompare(b.due);})[0].due)) : "—"}</div><div class="stat-sub">Stay on track to avoid late fees</div></div></div>
       </div>
       <div class="filter-row">
@@ -1456,6 +1505,7 @@
       <div class="card form-card">
         <div class="card-head">
           <div><div class="card-title">Upload Medical Certificate</div><div class="card-sub">Submit your certificate. Once a teacher approves it, attendance for those sick days is updated automatically to Medical Leave.</div></div>
+          ${provPill("sample", "Simulated review")}
         </div>
         <form id="form-medical" class="form-grid" data-type="medical">
           <div class="form-grid-2">
@@ -1470,7 +1520,7 @@
             <div class="field"><label>To date</label><input name="to" type="date" required /></div>
             <div class="field field-span-2"><label>Certificate file (PDF/JPG/PNG)</label>
               <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
-              <div class="muted-note">Demo: the file name is saved locally for review. In production, the file would be uploaded to secure storage.</div>
+              <div class="muted-note">Demo: only the file name is saved on this device. The private file API exists, but this screen does not upload the certificate yet.</div>
             </div>
           </div>
           <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit for Approval</button></div>
@@ -2079,10 +2129,11 @@
         </div>
         <button class="btn sos-btn" data-act="sos" title="Simulated SOS - no real incident is reported in this build">SOS · Get help (demo)</button>
       </div>
+      <div class="card unverified-note">${provPill("sample", "Sample contacts")} These campus numbers are demo data and have <b>not</b> been verified against the current college directory. Confirm them with the office before relying on them.</div>
       <div class="ec-grid">${contacts}</div>
       <div class="split-grid">
         <div class="card form-card">
-          <div class="card-head"><div><div class="card-title">Report an Incident</div><div class="card-sub">Security is alerted instantly in a real deployment.</div></div></div>
+          <div class="card-head"><div><div class="card-title">Report an Incident</div><div class="card-sub">Simulated: nothing is sent to security in this build.</div></div>${provPill("sample", "Demo report")}</div>
           <form id="form-emergency" class="form-grid" data-type="emergency">
             <div class="field"><label>Type</label><select name="etype"><option>Medical</option><option>Fire</option><option>Safety / Harassment</option><option>Accident</option><option>Other</option></select></div>
             <div class="field"><label>Location</label><input name="place" required placeholder="e.g. Canteen, Block C hostel"/></div>
@@ -2109,6 +2160,7 @@
 
   function renderSync(){
     const pending = Edu.syncInbox.filter(function(x){ return !x.processed; });
+    const failures = Edu.syncLog.filter(function(l){ return !l.ok; });
     const sourceCards = Edu.syncSources.map(function(s){
       return `<div class="card stat-card">
         <div class="stat-icon ${s.connected ? "si-green" : "si-rose"}">${s.connected ? "✓" : "✕"}</div>
@@ -2134,9 +2186,11 @@
           <div class="muted-note">Updates are applied to Assignments, Exam History and Proctorship automatically.</div>
         </div>
         <div class="sync-hero-side">
-          <div class="muted small"><strong>Academic sync:</strong> ${Edu.lastSync ? "last run " + new Date(Edu.lastSync).toLocaleString("en-IN") : "never run"}${syncStaleness(Edu.lastSync)} · sources: ${Edu.syncSources.filter(function(s){ return s.connected; }).length}/${Edu.syncSources.length} connected · applied: assignments, exam history, proctorship</div>
+          <div class="muted small"><strong>Academic sync:</strong> ${Edu.lastSync ? "last run " + new Date(Edu.lastSync).toLocaleString("en-IN") : "never run"}${syncStaleness(Edu.lastSync)} · sources: ${Edu.syncSources.filter(function(s){ return s.connected; }).length}/${Edu.syncSources.length} connected · applied: assignments, exam history, proctorship ${provPill("saved", "Saved on this device")}</div>
+          <div class="muted small" style="margin-top:4px"><strong>Failures:</strong> ${failures.length ? failures.length + " · latest: " + esc(failures[0].text) : "none"}</div>
           <div class="muted small" style="margin-top:4px">Separate from “API contacted” in the top bar: that only means read access to the API succeeded, not that academic data was synchronised.</div>
           <button class="btn btn-primary" data-act="run-sync" ${pending.length ? "" : "disabled"}>${pending.length ? "Sync now · " + pending.length + " new" : "All synced"}</button>
+          <button class="btn btn-ghost btn-sm" data-act="retry-sync" ${failures.length ? "" : "disabled"}>Retry failed</button>
         </div>
       </div>
       <div class="split-grid">
@@ -2560,6 +2614,11 @@
       runSync();
       return;
     }
+    if(act === "retry-sync"){
+      if(Edu.syncInbox.some(function(x){ return !x.processed; })){ runSync(); }
+      else { toast("No pending items to retry · check the sync sources"); }
+      return;
+    }
     if(act === "syllabus-toggle"){
       const entry = Edu.syllabus.find(function(x){ return x.subject === sub; });
       const unit = entry && entry.units[parseInt(actEl.getAttribute("data-unit"), 10)];
@@ -2891,10 +2950,18 @@
   const NAV_SECTIONS = NAV_GROUPS.map(function(g){
     return { label: g, items: NAV_ITEMS.filter(function(n){ return n.group === g; }) };
   });
+  /* Community and administrative tools live under a secondary (collapsible)
+   * navigation so the academic essentials stay first. */
+  const SECONDARY_NAV = ["Campus & Community", "Student Services"];
   document.getElementById("sideNav").innerHTML = NAV_SECTIONS.map(function(sec){
-    return `<div class="nav-section">${sec.label}</div>` + sec.items.map(function(n){
+    const items = sec.items.map(function(n){
       return `<button class="nav-item" data-act="nav" data-to="${n.path}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.icon}"/></svg><span class="nav-label">${n.label}</span></button>`;
     }).join("");
+    if(SECONDARY_NAV.indexOf(sec.label) !== -1){
+      const open = sec.items.some(function(n){ return (location.hash || "").indexOf("#" + n.path) === 0; });
+      return `<details class="nav-group"${open ? " open" : ""}><summary class="nav-section">${sec.label}</summary>${items}</details>`;
+    }
+    return `<div class="nav-section">${sec.label}</div>` + items;
   }).join("");
 
   const sideUser = document.querySelector(".side-user");
