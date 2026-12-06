@@ -96,7 +96,7 @@ const swagger = handle(async function () {
 </html>`);
 });
 
-app.http("api-root", { methods: ["GET"], authLevel: "anonymous", route: "", handler: root });
+app.http("api-root", { methods: ["GET"], authLevel: "anonymous", route: "/", handler: root });
 app.http("api-docs", { methods: ["GET"], authLevel: "anonymous", route: "docs", handler: root });
 app.http("api-openapi", { methods: ["GET"], authLevel: "anonymous", route: "openapi.json", handler: openapi });
 app.http("api-swagger-ui", { methods: ["GET"], authLevel: "anonymous", route: "swagger/index.html", handler: swagger });
