@@ -105,6 +105,22 @@ const paths = {
     }
   },
 
+  "/auth/demo-login": {
+    post: {
+      tags: ["Auth"],
+      summary: "Sign in with USN + date of birth (demo bridge)",
+      description: "Public demo convenience for the static site's USN + DOB form. The SERVER verifies the date of birth and decides the role from the account record; any client-sent role is ignored. Production uses /auth/oidc/login instead. Demo DOBs: 1NH23CS294 2005-04-18, FAC001 1986-06-12, FAC002 1981-02-20, STAFF01 1979-11-05. Sandbox: SBX-STU01 2004-09-15, SBX-FAC01 1988-03-08.",
+      operationId: "demoLogin",
+      security: [],
+      requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["usn", "dob"], properties: { usn: { type: "string", example: "1NH23CS294" }, dob: { type: "string", description: "YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY", example: "2005-04-18" } } } } }},
+      responses: {
+        200: jsonResponse("Verified by the server; the role comes from the account.", { type: "object", properties: { token: { type: "string" }, user: { $ref: "#/components/schemas/User" }, method: { type: "string", example: "demo-dob" } }, }, { token: "eyJzdWIiOiIxTkgyM0NTMjk0Ii....", user: { usn: "1NH23CS294", name: "Vignesh V", role: "student", demo: true, sandbox: false, program: "CSE", subjects: [] }, method: "demo-dob" }),
+        400: { $ref: "#/components/responses/BadRequest" },
+        401: { $ref: "#/components/responses/Unauthorized" }
+      }
+    }
+  },
+
   "/auth/me": {
     get: {
       tags: ["Auth"],

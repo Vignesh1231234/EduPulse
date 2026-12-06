@@ -16,13 +16,16 @@ const { hashPassword } = require("./auth");
 const DEMO_PASSWORD = "Demo@1234";
 const SANDBOX_PASSWORD = "Sandbox@1234";
 
+/* dob is ONLY for the demo identity bridge (/auth/demo-login) so the static
+ * site's USN + date-of-birth form can be verified by the server. It is never
+ * returned to a client and is not a production credential. */
 const ACCOUNT_DEFS = [
-  { usn: "1NH23CS294", name: "Vignesh V", role: "student", program: "CSE", demo: true },
-  { usn: "FAC001", name: "Dr. Priya Nair", role: "faculty", subjects: ["Mathematics"], demo: true },
-  { usn: "FAC002", name: "Prof. Anil Kumar", role: "faculty", subjects: ["Computer Science"], demo: true },
-  { usn: "STAFF01", name: "Exam Office", role: "staff", demo: true },
-  { usn: "SBX-STU01", name: "Sandbox Student", role: "student", program: "CSE", sandbox: true, password: SANDBOX_PASSWORD },
-  { usn: "SBX-FAC01", name: "Sandbox Teacher", role: "faculty", subjects: ["Mathematics"], sandbox: true, password: SANDBOX_PASSWORD }
+  { usn: "1NH23CS294", name: "Vignesh V", role: "student", program: "CSE", demo: true, dob: "2005-04-18" },
+  { usn: "FAC001", name: "Dr. Priya Nair", role: "faculty", subjects: ["Mathematics"], demo: true, dob: "1986-06-12" },
+  { usn: "FAC002", name: "Prof. Anil Kumar", role: "faculty", subjects: ["Computer Science"], demo: true, dob: "1981-02-20" },
+  { usn: "STAFF01", name: "Exam Office", role: "staff", demo: true, dob: "1979-11-05" },
+  { usn: "SBX-STU01", name: "Sandbox Student", role: "student", program: "CSE", sandbox: true, password: SANDBOX_PASSWORD, dob: "2004-09-15" },
+  { usn: "SBX-FAC01", name: "Sandbox Teacher", role: "faculty", subjects: ["Mathematics"], sandbox: true, password: SANDBOX_PASSWORD, dob: "1988-03-08" }
 ];
 
 const accounts = ACCOUNT_DEFS.map(function (account) {

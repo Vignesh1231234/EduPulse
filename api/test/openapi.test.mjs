@@ -29,7 +29,7 @@ function resolveRef(ref) {
 }
 
 const EXPECTED_PATHS = [
-  "/health", "/auth/login", "/auth/me", "/auth/oidc/login", "/auth/oidc/callback",
+  "/health", "/auth/login", "/auth/demo-login", "/auth/me", "/auth/oidc/login", "/auth/oidc/callback",
   "/me", "/summary", "/attendance", "/marks", "/assignments", "/projects", "/eligibility",
   "/corrections", "/corrections/{id}/decision", "/admin/attendance", "/admin/attendance/status",
   "/audit", "/submissions", "/submissions/{id}/grade", "/files", "/files/{id}",

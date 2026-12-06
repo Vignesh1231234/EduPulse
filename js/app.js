@@ -338,9 +338,9 @@
 
   /* ---------------- login ---------------- */
   function isLoggedIn(){ return !!(Edu.session && Edu.session.usn); }
-  const DEMO_API_PASSWORD = "Demo@1234"; // published demo password for protected-API synthetic accounts
-  const TEACHER_DEMO_USN = "FAC001";
-  function isTeacher(){ return !!(Edu.session && Edu.session.role === "teacher"); }
+  /* Teacher UI is only available with a role the SERVER verified.
+   * Try Demo is a student sample session and never unlocks teacher actions. */
+  function isTeacher(){ return !!(Edu.session && Edu.session.role === "teacher" && Edu.session.verified); }
 
   function parseDob(raw){
     const s = String(raw || "").trim();
@@ -373,18 +373,17 @@
             <div><div class="login-title">EduPulse</div><div class="login-sub">Student Portal</div></div>
           </div>
           <h2 class="login-heading">Welcome back</h2>
-          <p class="login-lede">Sign in with your USN and date of birth.</p>
+          <p class="login-lede">Sign in with your USN and date of birth. The college API verifies both and decides your role.</p>
           <form id="loginForm" class="form-grid" style="margin-top:18px">
             <div class="field"><label>USN</label><input name="usn" required placeholder="e.g. 1NH23CS294" autocomplete="username" maxlength="14"/></div>
             <div class="field"><label>Date of Birth</label><input name="dob" type="text" inputmode="numeric" placeholder="YYYY-MM-DD · e.g. 2005-04-18" autocomplete="bday" maxlength="10" required /></div>
-            <div class="field"><label>Sign in as</label><select name="role"><option value="student">Student</option><option value="teacher">Teacher (demo)</option></select></div>
             <div id="loginCountHint" class="login-hint"></div>
-            <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+            <button class="btn btn-primary btn-block" type="submit" id="loginSubmit">Sign in</button>
             <button class="btn btn-demo btn-block" type="button" id="demoLogin">⚡ Try Demo · sample dashboard</button>
-            <div id="loginError" class="login-error"></div>
+            <div id="loginError" class="login-error" role="alert" aria-live="polite"></div>
           </form>
-          <div class="login-demo-note">New here? Use <b>Try Demo</b> to explore a sample dashboard.</div>
-          <div class="login-help">Runs locally in your browser · each USN keeps its own login count on this device.</div>
+          <div class="login-demo-note"><b>Try Demo</b> opens a synthetic sample dashboard without signing in. It is not your records.</div>
+          <div class="login-help">Your role is set by the college, never chosen in this form. Sign-in is verified by the API.</div>
         </div>
       </div>`;
     const form = el.querySelector("#loginForm");
@@ -402,37 +401,55 @@
       Edu.logins = Edu.logins || {};
       const count = ((Edu.logins[usn] && Edu.logins[usn].count) || 0) + 1;
       Edu.logins[usn] = { count: count, last: new Date().toISOString() };
-      Edu.session = { usn: usn, dob: "2005-04-18", role: "student", demo: true, at: new Date().toISOString() };
+      // Try Demo is a separate entry point: synthetic data, no server identity.
+      Edu.session = { usn: usn, dob: "2005-04-18", role: "student", demo: true, verified: false, at: new Date().toISOString() };
       Edu.save();
       el.remove();
-      toast("Demo session started · sample data loaded");
-      if(window.EduAPI && EduAPI.isConfigured) EduAPI.login(usn, DEMO_API_PASSWORD);
+      toast("Demo session · synthetic sample data");
       route();
     });
-    form.addEventListener("submit", function(e){
+    form.addEventListener("submit", async function(e){
       e.preventDefault();
       const usn = usnInput.value.trim().toUpperCase();
       const dobRaw = form.querySelector('[name="dob"]').value;
       const err = el.querySelector("#loginError");
+      const submitBtn = el.querySelector("#loginSubmit");
       err.textContent = "";
       if(!/^[A-Z0-9]{6,14}$/.test(usn)){ err.textContent = "Enter a valid USN (6–14 letters or digits)."; return; }
       const dobDate = parseDob(dobRaw);
       if(!dobDate || dobDate >= new Date()){ err.textContent = "Enter your date of birth as YYYY-MM-DD (or DD-MM-YYYY)."; return; }
       const age = (Date.now() - dobDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
       if(age < 10 || age > 100){ err.textContent = "Please check your date of birth."; return; }
+      if(!(window.EduAPI && EduAPI.isConfigured)){
+        err.textContent = "The college API is not reachable from this page. Use Try Demo to explore the sample dashboard.";
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Verifying…";
+      const result = await EduAPI.demoLogin(usn, Edu.dateKey(dobDate));
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign in";
+      if(!result.ok){
+        err.textContent = result.status === 401 ? "USN or date of birth is incorrect." : (result.error || "Could not sign in. Try again.");
+        return;
+      }
+      const serverRole = result.user && result.user.role;
       Edu.logins = Edu.logins || {};
       const count = ((Edu.logins[usn] && Edu.logins[usn].count) || 0) + 1;
       Edu.logins[usn] = { count: count, last: new Date().toISOString() };
-      const role = form.querySelector('[name="role"]').value === "teacher" ? "teacher" : "student";
-      Edu.session = { usn: usn, dob: Edu.dateKey(dobDate), role: role, at: new Date().toISOString() };
+      Edu.session = {
+        usn: result.user.usn,
+        name: result.user.name,
+        dob: Edu.dateKey(dobDate),
+        role: serverRole === "faculty" ? "teacher" : serverRole,
+        serverRole: serverRole,
+        verified: true,
+        at: new Date().toISOString()
+      };
       Edu.save();
       el.remove();
-      toast("Welcome, " + usn + " · sign-in #" + count);
-      // Best-effort: also obtain a protected-API token (separate demo accounts).
-      if(window.EduAPI && EduAPI.isConfigured){
-        if(role === "teacher") EduAPI.login(TEACHER_DEMO_USN, DEMO_API_PASSWORD);
-        else EduAPI.login(usn, DEMO_API_PASSWORD);
-      }
+      toast("Signed in · " + serverRole + " · verified by the college API");
+      hydrateFromServer();
       route();
     });
     usnInput.focus();
@@ -440,6 +457,7 @@
 
   function logout(){
     Edu.session = null;
+    Edu.serverSubmissions = [];
     Edu.save();
     if(window.EduAPI && EduAPI.logout) EduAPI.logout();
     closeModal();
@@ -449,10 +467,37 @@
   }
 
   /* ---------------- notifications / profile modals ---------------- */
+  let modalLastFocus = null;
+  let modalKeyHandler = null;
+
+  function modalFocusables(modal){
+    return Array.prototype.slice.call(modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function(el){ return el.offsetParent !== null; });
+  }
+
   function showModal(html){
+    modalLastFocus = document.activeElement;
     const root = document.getElementById("modalRoot");
-    root.innerHTML = `<div class="modal-overlay" data-act="close-modal"><div class="modal"><div class="modal-inner">${html}</div></div></div>`;
-    root.querySelector(".modal").addEventListener("click", function(ev){ ev.stopPropagation(); });
+    root.innerHTML = `<div class="modal-overlay" data-act="close-modal"><div class="modal" role="dialog" aria-modal="true" tabindex="-1"><div class="modal-inner">${html}</div></div></div>`;
+    const modal = root.querySelector(".modal");
+    modal.addEventListener("click", function(ev){ ev.stopPropagation(); });
+    const first = modalFocusables(modal)[0];
+    (first || modal).focus();
+    modalKeyHandler = function(e){
+      if(e.key === "Escape"){ e.preventDefault(); closeModal(); return; }
+      if(e.key !== "Tab") return;
+      const list = modalFocusables(modal);
+      if(!list.length) return;
+      const firstEl = list[0];
+      const lastEl = list[list.length - 1];
+      if(e.shiftKey && (document.activeElement === firstEl || !modal.contains(document.activeElement))){
+        e.preventDefault(); lastEl.focus();
+      } else if(!e.shiftKey && document.activeElement === lastEl){
+        e.preventDefault(); firstEl.focus();
+      }
+    };
+    document.addEventListener("keydown", modalKeyHandler, true);
   }
 
   function openSos(){
@@ -600,7 +645,14 @@
     const form = root.querySelector("form");
     if(form) form.addEventListener("submit", function(ev){ ev.preventDefault(); });
   }
-  function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
+  function closeModal(){
+    if(modalKeyHandler){ document.removeEventListener("keydown", modalKeyHandler, true); modalKeyHandler = null; }
+    document.getElementById("modalRoot").innerHTML = "";
+    if(modalLastFocus && typeof modalLastFocus.focus === "function"){
+      try { modalLastFocus.focus(); } catch (err) { /* element may be gone */ }
+    }
+    modalLastFocus = null;
+  }
 
   /* ---------------- assignment PDF upload ---------------- */
   function readFileAsBase64(file){
@@ -679,6 +731,7 @@
     setUploadProgress(id, 100);
     notify("Assignment PDF submitted", a.title + " · sent to " + teacher + (backendFailed ? " (saved locally; backend unavailable)" : ""), "assignments");
     toast("PDF submitted · receipt " + a.submission.receiptId + (backendFailed ? " · saved locally" : ""));
+    if(backendReceipt) await hydrateFromServer();
     setView("assignments");
   }
 
@@ -710,6 +763,82 @@
     else { a.status = "submitted"; }
     Edu.save();
     toast(review === "approved" ? "Graded" : (review === "needs_revision" ? "Revision requested" : "Rejected"));
+    setView("assignments");
+  }
+
+  /* Pull durable submissions from the API and merge them into the local view.
+   * This is what makes a receipt reopenable on another device after sign-in. */
+  async function hydrateFromServer(){
+    if(!(window.EduAPI && EduAPI.isConfigured && EduAPI.isAuthed())){ Edu.serverSubmissions = []; return; }
+    const result = await EduAPI.getSubmissions();
+    const list = (result && result.submissions) || [];
+    Edu.serverSubmissions = list;
+    (Edu.assignments || []).forEach(function(a){
+      const mine = list.filter(function(s){ return s.assignmentId === a.id; })
+        .sort(function(x,y){ return String(y.submittedAt||"").localeCompare(String(x.submittedAt||"")); });
+      const sub = mine[0];
+      if(!sub) return;
+      a.submission = {
+        file: sub.fileName,
+        submittedAt: sub.submittedAt,
+        receiptId: sub.receiptId || sub.id,
+        backendId: sub.id,
+        fileId: sub.fileId,
+        fileUrl: sub.fileUrl,
+        review: sub.review,
+        backend: "saved"
+      };
+      a.feedback = sub.feedback || a.feedback || "";
+      if(typeof sub.grade === "number") a.grade = sub.grade;
+      if(sub.review === "needs_revision"){ a.status = "needs_revision"; a.review = "needs_revision"; }
+      else if(sub.review === "approved" || sub.status === "graded"){ a.status = "graded"; a.review = "approved"; }
+      else if(sub.review === "rejected"){ a.review = "rejected"; }
+      else { a.status = "submitted"; }
+    });
+  }
+
+  /* Teacher review queue for real API submissions (all students). */
+  function renderReviewQueue(){
+    if(!isTeacher()) return "";
+    const subs = (Edu.serverSubmissions || []).filter(function(s){
+      return s.review === "awaiting_review" || s.review === "needs_revision" || s.status === "submitted";
+    });
+    const rows = subs.map(function(s){
+      const badgeCls = s.review === "needs_revision" ? "red" : "amber";
+      return `<div class="card review-item">
+        <div class="review-head">
+          <div><div class="assign-title">${esc(s.title)}</div>
+          <div class="assign-meta"><span class="subject-tag">${esc(s.subject)}</span><span>·</span><span>${esc(s.usn)}</span><span>·</span><span>${esc(s.fileName)}</span></div></div>
+          <span class="badge ${badgeCls}"><i></i>${esc(s.review || "awaiting_review")}</span>
+        </div>
+        <div class="muted small">Receipt ${esc(s.receiptId || s.id)} · submitted ${esc(Edu.fmtDateTime(s.submittedAt))}</div>
+        ${s.fileUrl ? `<button class="btn btn-ghost btn-sm" data-act="open-file" data-url="${esc(s.fileUrl)}">Open file</button>` : ""}
+        <div class="teacher-review">
+          <input class="review-grade" placeholder="Grade (optional)" inputmode="numeric" />
+          <input class="review-feedback" placeholder="Feedback for the student" />
+          <button class="btn btn-ghost btn-sm" data-act="review-submission" data-id="${esc(s.id)}" data-review="approved">Grade / Approve</button>
+          <button class="btn btn-ghost btn-sm" data-act="review-submission" data-id="${esc(s.id)}" data-review="needs_revision">Request revision</button>
+          <button class="btn btn-ghost btn-sm" data-act="review-submission" data-id="${esc(s.id)}" data-review="rejected">Reject</button>
+        </div>
+      </div>`;
+    }).join("");
+    return `<div class="card review-queue">
+      <div class="card-head"><div><div class="card-title">Review queue</div><div class="card-sub">Real submissions from the API · ${subs.length} waiting</div></div><span class="badge violet">Teacher</span></div>
+      ${rows || '<div class="empty">No submissions waiting for review.</div>'}
+    </div>`;
+  }
+
+  async function reviewServerSubmission(id, review, el){
+    if(!isTeacher()){ toast("Teacher role required"); return; }
+    const card = el.closest ? el.closest(".review-item") : null;
+    const gradeRaw = card && card.querySelector(".review-grade") ? card.querySelector(".review-grade").value.trim() : "";
+    const feedback = card && card.querySelector(".review-feedback") ? card.querySelector(".review-feedback").value.trim() : "";
+    const grade = gradeRaw === "" ? null : Number(gradeRaw);
+    if(gradeRaw !== "" && (isNaN(grade) || grade < 0)){ toast("Enter a valid grade"); return; }
+    const result = await EduAPI.gradeSubmission(id, { review: review, grade: grade, feedback: feedback }, "grade-" + id + "-" + Date.now());
+    if(!result || !result.submission){ toast("Could not save the review"); return; }
+    toast(review === "approved" ? "Graded and published" : (review === "needs_revision" ? "Revision requested" : "Submission rejected"));
+    await hydrateFromServer();
     setView("assignments");
   }
 
@@ -1134,6 +1263,7 @@
           ? `<button class="btn btn-primary" data-act="open-modal" data-type="assignment">+ New Assignment</button>`
           : `<span class="muted small">🔒 New assignments are created by teachers</span>`}
       </div>
+      ${renderReviewQueue()}
       <div class="assign-list">${rows}</div>
       ${list.length === 0 ? '<div class="card empty">No assignments in this view!</div>' : ""}
     `;
@@ -2280,6 +2410,10 @@
       teacherReview(id, actEl.getAttribute("data-review"), actEl);
       return;
     }
+    if(act === "review-submission"){
+      reviewServerSubmission(id, actEl.getAttribute("data-review"), actEl);
+      return;
+    }
     if(act === "assign-status"){
       const a = Edu.assignments.find(function(x){ return x.id === id; });
       if(a){ a.status = status; Edu.save(); toast("Assignment updated"); }
@@ -2836,5 +2970,10 @@
   window.addEventListener("hashchange", route);
   document.getElementById("topbarDate").textContent = Edu.fmtFull(new Date());
   route();
+  if(Edu.session && Edu.session.verified){
+    hydrateFromServer().then(function(){
+      if((location.hash || "").indexOf("#/assignments") === 0) setView("assignments");
+    });
+  }
   apiFirstLoad();
 })();

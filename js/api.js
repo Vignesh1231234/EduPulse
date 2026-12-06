@@ -36,8 +36,10 @@ window.EduAPI = (function () {
     }, TIMEOUT_MS);
 
     try {
+      var headers = { accept: "application/json" };
+      if (token) headers["authorization"] = "Bearer " + token;
       var response = await fetch(base + path, {
-        headers: { accept: "application/json" },
+        headers: headers,
         signal: controller.signal
       });
       if (!response.ok) throw new Error("API responded " + response.status);
@@ -53,7 +55,19 @@ window.EduAPI = (function () {
     }
   }
 
-  var token = null; // protected-API bearer token (set after login)
+  var TOKEN_KEY = "edupulse.apiToken";
+  var token = null; // protected-API bearer token (set after a verified login)
+  try { token = window.sessionStorage ? sessionStorage.getItem(TOKEN_KEY) : null; } catch (err) { token = null; }
+
+  function rememberToken(value) {
+    token = value || null;
+    try {
+      if (window.sessionStorage) {
+        if (token) sessionStorage.setItem(TOKEN_KEY, token);
+        else sessionStorage.removeItem(TOKEN_KEY);
+      }
+    } catch (err) { /* storage may be blocked; the in-memory token still works */ }
+  }
 
   function authHeaders(extra) {
     var headers = Object.assign({ "content-type": "application/json", accept: "application/json" }, extra || {});
@@ -97,15 +111,36 @@ window.EduAPI = (function () {
       });
       if (!response.ok) return false;
       var data = await response.json();
-      if (data && data.token) { token = data.token; return true; }
+      if (data && data.token) { rememberToken(data.token); return true; }
       return false;
     } catch (err) {
-      if (window.console) console.warn("[EduAPI] backend login failed - using local demo.");
+      if (window.console) console.warn("[EduAPI] backend login failed.");
       return false;
     }
   }
 
-  function logout() { token = null; }
+  /* Server-verified USN + date of birth (demo identity bridge).
+   * Returns { ok, user, token } and the role always comes from the server. */
+  async function demoLogin(usn, dob) {
+    if (!base) return { ok: false, reason: "not_configured" };
+    try {
+      var response = await fetch(base + "/auth/demo-login", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ usn: usn, dob: dob })
+      });
+      var data = null;
+      try { data = await response.json(); } catch (e2) { data = null; }
+      if (!response.ok) return { ok: false, status: response.status, error: data && data.error ? data.error.message : "Sign-in failed." };
+      if (!data || !data.token) return { ok: false, error: "Sign-in failed." };
+      rememberToken(data.token);
+      return { ok: true, user: data.user, token: data.token };
+    } catch (err) {
+      return { ok: false, reason: "unreachable", error: "The college API is unreachable." };
+    }
+  }
+
+  function logout() { rememberToken(null); }
   function isAuthed() { return Boolean(token); }
 
   /* Authorized file open: fetch protected bytes with our token, then blob-URL. */
@@ -297,6 +332,16 @@ window.EduAPI = (function () {
     }
   }
 
+  /* Assignment submissions visible to the signed-in account. */
+  async function getSubmissions() {
+    try {
+      return await get("/submissions");
+    } catch (err) {
+      warn(err);
+      return { submissions: [], offline: true, error: err.message };
+    }
+  }
+
   /* Teacher: grade or request revision on a real submission. */
   async function gradeSubmission(submissionId, payload, idempotencyKey) {
     try {
@@ -312,10 +357,12 @@ window.EduAPI = (function () {
     base: base,
     isConfigured: Boolean(base),
     login: login,
+    demoLogin: demoLogin,
     logout: logout,
     isAuthed: isAuthed,
     submitGrievance: submitGrievance,
     submitAssignment: submitAssignment,
+    getSubmissions: getSubmissions,
     gradeSubmission: gradeSubmission,
     openFile: openFile,
     getHealth: getHealth,
