@@ -9,7 +9,9 @@ const handler = async function () {
   return json({
     status: "ok",
     dataMode: getMode(),
-    time: new Date().toISOString()
+    time: new Date().toISOString(),
+    docs: "/api",
+    openapi: "/api/openapi.json"
   });
 };
 

@@ -55,4 +55,19 @@ async function getFile(id) {
   }
 }
 
-module.exports = { saveFile, getFile, CONTAINER };
+/* Removes a stored file (used by the sandbox reset). Missing files are fine. */
+async function deleteFile(id) {
+  const service = blobService();
+  if (!service) {
+    memory.delete(id);
+    return;
+  }
+  const container = service.getContainerClient(CONTAINER);
+  try {
+    await container.getBlockBlobClient(id).deleteIfExists();
+  } catch (err) {
+    if (err.statusCode !== 404) throw err;
+  }
+}
+
+module.exports = { saveFile, getFile, deleteFile, CONTAINER };

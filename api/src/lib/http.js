@@ -41,4 +41,17 @@ function handle(fn) {
   };
 }
 
-module.exports = { json, fail, handle, corsOrigin };
+function html(body, status = 200) {
+  return {
+    status: status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": corsOrigin(),
+      "x-content-type-options": "nosniff"
+    },
+    body: body
+  };
+}
+
+module.exports = { json, fail, handle, html, corsOrigin };

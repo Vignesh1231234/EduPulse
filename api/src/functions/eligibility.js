@@ -6,6 +6,7 @@ const { requireAuth } = require("../lib/session");
 const { getData } = require("../lib/store");
 const academics = require("../lib/academics");
 const tables = require("../lib/tables");
+const { PROGRAMME_CREDITS } = require("../lib/seed");
 
 const handler = handle(async function (request) {
   const auth = requireAuth(request, ["student", "faculty", "staff"]);
@@ -26,8 +27,10 @@ const handler = handle(async function (request) {
     ? Math.round(Object.keys(subjectPercents).reduce(function (sum, s) { return sum + subjectPercents[s]; }, 0) / Object.keys(subjectPercents).length)
     : 0;
 
-  const sgpa = academics.sgpa(subjectPercents);
-  const cgpaValue = sgpa; // one semester of marks is on record
+  // Official CGPA/SGPA come from the semester record (10-point scale), the
+  // same source every endpoint uses. The marks-derived value is kept separate.
+  const official = academics.officialAcademics(data.semesters, PROGRAMME_CREDITS);
+  const sgpaFromMarks = academics.sgpa(subjectPercents);
 
   const feeRows = await tables.list("EduFees", account.usn);
   const feeDue = feeRows.filter(function (f) { return f.status !== "paid"; }).reduce(function (sum, f) { return sum + (Number(f.amount) || 0); }, 0);
@@ -37,7 +40,7 @@ const handler = handle(async function (request) {
   const result = academics.eligibility({
     attendanceRate: attendance.rate,
     internalAvg: internalAvg,
-    cgpa: cgpaValue,
+    cgpa: official.cgpa,
     feeDue: feeDue,
     activeBacklogs: activeBacklogs
   });
@@ -46,8 +49,11 @@ const handler = handle(async function (request) {
     student: account.usn,
     attendance: attendance,
     internalAvg: internalAvg,
-    sgpa: sgpa,
-    cgpa: cgpaValue,
+    academics: official,
+    sgpa: official.sgpa,
+    cgpa: official.cgpa,
+    scale: official.scale,
+    sgpaFromMarks: sgpaFromMarks, // clearly separate: current marks only
     feeDue: feeDue,
     activeBacklogs: activeBacklogs,
     eligible: result.eligible,

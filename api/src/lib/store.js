@@ -10,7 +10,7 @@
 "use strict";
 
 const { TableClient } = require("@azure/data-tables");
-const { SUBJECTS, buildSeed } = require("./seed");
+const { SUBJECTS, buildSeed, SEMESTERS } = require("./seed");
 
 const TABLES = {
   users: "EduUsers",
@@ -120,7 +120,8 @@ async function loadFromTables(connection) {
     attendance,
     marks,
     assignments,
-    projects
+    projects,
+    semesters: SEMESTERS
   };
 }
 
@@ -157,4 +158,10 @@ function getMode() {
   return currentMode;
 }
 
-module.exports = { TABLES, getData, getMode };
+/* Drop the short-lived cache after a sandbox reset so the next request
+ * re-reads Table Storage instead of returning stale academic data. */
+function clearCache() {
+  cachedTables = null;
+}
+
+module.exports = { TABLES, getData, getMode, clearCache };

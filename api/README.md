@@ -217,3 +217,44 @@ node scripts/restore-tables.js backup.json
 
 pm test covers login/roles, cross-account isolation, idempotent double submits, the
 correction-approval workflow (attendance updated once + audit trail), and eligibility calculations.
+
+---
+
+## API documentation, sandbox and consistency
+
+### Where to look
+
+| URL | What |
+|---|---|
+| https://edupulse-api.azurewebsites.net/api | Service overview: every endpoint, auth, policies, sandbox accounts |
+| https://edupulse-api.azurewebsites.net/api/swagger/index.html | Swagger UI (try it out) |
+| https://edupulse-api.azurewebsites.net/api/openapi.json | OpenAPI 3.0 document (also committed as pi/openapi.json) |
+| https://edupulse-api.azurewebsites.net/api/health | Health, data mode, docs links |
+
+Regenerate the committed OpenAPI file after editing src/lib/openapi.js:
+
+`powershell
+node scripts/export-openapi.js
+`
+
+### Sandbox (disposable test accounts)
+
+| USN | Role | Password |
+|---|---|---|
+| SBX-STU01 | student | Sandbox@1234 |
+| SBX-FAC01 | faculty (Mathematics) | Sandbox@1234 |
+
+POST /api/sandbox/reset (staff or a sandbox account) clears sandbox submissions, files,
+corrections, idempotency keys and audit entries, restores attendance rows to the seeded
+baseline, and drops the data cache.
+
+### What the tests pin down
+
+- **One attendance calculation** across /summary, /attendance and /eligibility; the
+  breakdown is reproducible from the counts.
+- **One official CGPA/SGPA** (8.24 / 10, SGPA 8.61) across /me, /summary and
+  /eligibility; sgpaFromMarks is separate and never called official.
+- **Per-account isolation**: a student only sees their own submissions; files are readable by
+  the owner, the subject teacher or staff.
+- **Submissions survive a refresh without duplicates**: retrying with the same
+  Idempotency-Key returns the first receipt and creates no second record.

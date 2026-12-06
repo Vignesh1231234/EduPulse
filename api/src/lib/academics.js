@@ -97,6 +97,22 @@ function cgpa(semesters) {
   return credits ? Math.round((points / credits) * 100) / 100 : 0;
 }
 
+/* The ONE official academic summary every endpoint returns.
+ * CGPA/SGPA are on the college's 10-point scale, weighted by credits. */
+function officialAcademics(semesters, programmeCredits) {
+  const list = semesters || [];
+  const done = list.filter(function (s) { return s.sgpa != null; });
+  const creditsEarned = done.reduce(function (n, s) { return n + (s.credits || 0); }, 0);
+  const latest = done.length ? done[done.length - 1].sgpa : 0;
+  return {
+    cgpa: cgpa(list),
+    sgpa: latest,
+    creditsEarned: creditsEarned,
+    creditsTotal: Number(programmeCredits) || 120,
+    scale: "10-point"
+  };
+}
+
 function eligibility(input) {
   const rules = Object.assign({}, RULES, input.rules || {});
   const cgpaValue = Number(input.cgpa) || 0;
@@ -124,4 +140,4 @@ function eligibility(input) {
   };
 }
 
-module.exports = { RULES, ATTENDANCE_POLICY, attendanceRate, attendedOf, subjectStats, overallAttendance, gradePoints, sgpa, cgpa, eligibility };
+module.exports = { RULES, ATTENDANCE_POLICY, attendanceRate, attendedOf, subjectStats, overallAttendance, gradePoints, sgpa, cgpa, officialAcademics, eligibility };

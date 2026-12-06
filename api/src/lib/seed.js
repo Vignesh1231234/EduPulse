@@ -210,7 +210,22 @@ function buildSeed(now = new Date()) {
     }
   ];
 
-  return { user, subjects: SUBJECTS, attendance, marks, assignments, projects };
+  return { user, subjects: SUBJECTS, attendance, marks, assignments, projects, semesters: SEMESTERS };
 }
 
-module.exports = { SUBJECTS, buildSeed, dateKey, addDays };
+/* Semester record used for the official CGPA/SGPA (10-point scale).
+ * Same values as the frontend's js/data.js so both runtimes agree. */
+const SEMESTERS = [
+  { sem: 1, year: "1st Year", sgpa: 7.92, credits: 19, status: "cleared" },
+  { sem: 2, year: "1st Year", sgpa: 8.18, credits: 19, status: "cleared" },
+  { sem: 3, year: "2nd Year", sgpa: 8.06, credits: 19, status: "cleared" },
+  { sem: 4, year: "2nd Year", sgpa: 8.43, credits: 19, status: "cleared" },
+  { sem: 5, year: "3rd Year", sgpa: 8.61, credits: 20, status: "cleared" },
+  { sem: 6, year: "3rd Year", sgpa: null, credits: 0, status: "in progress" },
+  { sem: 7, year: "4th Year", sgpa: null, credits: 0, status: "upcoming" },
+  { sem: 8, year: "4th Year", sgpa: null, credits: 0, status: "upcoming" }
+];
+
+const PROGRAMME_CREDITS = 120;
+
+module.exports = { SUBJECTS, buildSeed, dateKey, addDays, SEMESTERS, PROGRAMME_CREDITS };
