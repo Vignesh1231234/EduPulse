@@ -96,7 +96,9 @@ const swagger = handle(async function () {
 </html>`);
 });
 
-app.http("api-root", { methods: ["GET"], authLevel: "anonymous", route: "/", handler: root });
+/* The overview is served at /api/docs: Azure Functions rejects an empty or
+ * "/" route template at startup, and a catch-all would shadow real routes. */
+app.http("api-overview", { methods: ["GET"], authLevel: "anonymous", route: "docs/overview", handler: root });
 app.http("api-docs", { methods: ["GET"], authLevel: "anonymous", route: "docs", handler: root });
 app.http("api-openapi", { methods: ["GET"], authLevel: "anonymous", route: "openapi.json", handler: openapi });
 app.http("api-swagger-ui", { methods: ["GET"], authLevel: "anonymous", route: "swagger/index.html", handler: swagger });
