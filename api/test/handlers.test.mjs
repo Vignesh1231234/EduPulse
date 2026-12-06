@@ -195,6 +195,12 @@ describe("POST /api/submissions", () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("invalid_file");
   });
+
+  it("errors carry a request id for support and logs", async () => {
+    const res = await callRaw(submissions, { method: "POST", query: new URLSearchParams(), headers: {}, json: async () => ({}) });
+    expect(res.status).toBe(401);
+    expect(res.body.error.requestId).toMatch(/^req_/);
+  });
 });
 
 describe("response headers", () => {

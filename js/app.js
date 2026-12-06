@@ -758,30 +758,40 @@
     if(label) label.textContent = Math.round(pct) + "%";
   }
 
-  /* Combined single-flow submission: pick PDF -> upload -> marked submitted.
-   * Idempotent: one key per attempt; retry reuses it so no duplicates. */
-  async function handlePdfSelected(e){
-    const file = e.target.files && e.target.files[0];
-    const id = Edu.state.uploadAssignmentId;
-    if(!file || !id) return;
-    if(!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){ toast("Only PDF files are accepted (name must end in .pdf)"); return; }
-    if(file.size > 5 * 1024 * 1024){ toast("PDF must be 5 MB or smaller"); return; }
-    if(file.size === 0){ toast("That PDF is empty"); return; }
-    const a = Edu.assignments.find(function(x){ return x.id === id; });
-    if(!a) return;
-    const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "your teacher";
+  /* Write states: Draft -> Uploading -> Saved on this device -> Confirmed by server.
+   * A failed upload keeps the draft (file in memory, metadata persisted) and a
+   * Retry reuses the same Idempotency-Key, so reconnects never duplicate. */
+  const WRITE_STATES = ["Draft", "Uploading", "Saved on this device", "Confirmed by server"];
+  const pendingUploadFiles = {}; // assignmentId -> File (kept for retry)
 
+  function writeStateMeta(state){
+    if(state === "Confirmed by server") return ["green", "Confirmed by server"];
+    if(state === "Saved on this device") return ["blue", "Saved on this device"];
+    if(state === "Uploading") return ["amber", "Uploading…"];
+    return ["neutral", "Draft"];
+  }
+
+  async function submitPdf(a, file){
+    const id = a.id;
+    const teacher = Edu.TEACHERS[a.subject] ? Edu.TEACHERS[a.subject].name : "your teacher";
+    const key = a.submissionPendingKey; // already reserved for this attempt
+    a.writeState = "Uploading";
+    Edu.save();
+    setView("assignments");
     setUploadProgress(id, 5);
+
     let b64;
     try { b64 = await readFileAsBase64(file); }
-    catch (err) { toast("Could not read the PDF"); setUploadProgress(id, 0); return; }
+    catch (err) {
+      a.writeState = "Draft";
+      Edu.save();
+      toast("Could not read the PDF · draft kept");
+      setView("assignments");
+      return;
+    }
     setUploadProgress(id, 40);
 
-    // stable idempotency key per submission attempt; persisted so a retry reuses it
-    a.submissionPendingKey = a.submissionPendingKey || ("sub-" + id + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
-    const key = a.submissionPendingKey;
     const submittedAt = new Date().toISOString();
-
     let backendReceipt = null;
     let backendFailed = false;
     if(window.EduAPI && EduAPI.isConfigured){
@@ -794,11 +804,12 @@
       if(result && result.receipt){ backendReceipt = result.receipt; }
       else if(result && result.submission){ backendReceipt = { submissionId: result.submission.id, receiptId: result.submission.receiptId || result.submission.id, submittedAt: result.submission.submittedAt || submittedAt, fileName: file.name, fileId: result.submission.fileId, fileUrl: result.submission.fileUrl, size: file.size, teacher: teacher }; }
       else { backendFailed = true; }
+    } else {
+      backendFailed = true;
     }
 
     setUploadProgress(id, 90);
 
-    // timestamped receipt, persisted (survives refresh)
     a.submission = {
       file: file.name, date: Edu.todayKey(), submittedAt: (backendReceipt && backendReceipt.submittedAt) || submittedAt,
       size: file.size, teacher: teacher,
@@ -809,14 +820,46 @@
     };
     a.status = "submitted";
     a.review = a.review || "pending";
-    a.submissionPendingKey = null; // cleared on success
+    a.writeState = backendReceipt ? "Confirmed by server" : "Saved on this device";
+
+    if(backendReceipt){
+      a.submissionPendingKey = null; // done: the key is retired
+      delete pendingUploadFiles[id];
+      a.submissionDraft = null;
+    } else {
+      // keep the draft + key for a safe retry
+      a.submissionDraft = { fileName: file.name, size: file.size, key: key, at: submittedAt };
+      pendingUploadFiles[id] = file;
+    }
     Edu.save();
 
     setUploadProgress(id, 100);
-    notify("Assignment PDF submitted", a.title + " · sent to " + teacher + (backendFailed ? " (saved locally; backend unavailable)" : ""), "assignments");
-    toast("PDF submitted · receipt " + a.submission.receiptId + (backendFailed ? " · saved locally" : ""));
-    if(backendReceipt) await hydrateFromServer();
+    if(backendReceipt){
+      notify("Assignment PDF submitted", a.title + " · sent to " + teacher, "assignments");
+      toast("PDF submitted · receipt " + a.submission.receiptId);
+      await hydrateFromServer();
+    } else {
+      toast("Saved on this device · the server did not confirm · Retry is available");
+    }
     setView("assignments");
+  }
+
+  async function handlePdfSelected(e){
+    const file = e.target.files && e.target.files[0];
+    const id = Edu.state.uploadAssignmentId;
+    if(!file || !id) return;
+    if(!/\.pdf$/i.test(file.name) && file.type !== "application/pdf"){ toast("Only PDF files are accepted (name must end in .pdf)"); return; }
+    if(file.size > 5 * 1024 * 1024){ toast("PDF must be 5 MB or smaller"); return; }
+    if(file.size === 0){ toast("That PDF is empty"); return; }
+    const a = Edu.assignments.find(function(x){ return x.id === id; });
+    if(!a) return;
+
+    // reserve ONE key per attempt; a retry reuses it
+    a.submissionPendingKey = a.submissionPendingKey || ("sub-" + id + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+    a.writeState = "Draft";
+    pendingUploadFiles[id] = file;
+    Edu.save();
+    return submitPdf(a, file);
   }
 
   /* Teacher: grade or request revision (role-gated in UI AND on the server). */
@@ -1450,6 +1493,9 @@
         ${badge(st)}
         ${review}
         <div class="assign-actions">
+          ${a.writeState ? (function(){ const m = writeStateMeta(a.writeState); return `<span class="pill ${m[0]}">${m[1]}</span>`; })() : ""}
+          ${a.writeState === "Saved on this device" ? `<button class="btn btn-ghost btn-sm" data-act="retry-submit" data-id="${a.id}">Retry upload</button>` : ""}
+          ${a.writeState === "Saved on this device" && a.submissionDraft ? `<span class="muted small">Draft kept: ${esc(a.submissionDraft.fileName)} · ${Edu.fmtDateTime(a.submissionDraft.at)}</span>` : ""}
           ${st !== "graded" ? `<button class="btn btn-primary btn-sm" data-act="submit-pdf" data-id="${a.id}">${a.submission ? "Re-submit PDF" : "Submit PDF"}</button>` : ""}
           ${st === "submitted" || st === "needs_revision" ? `<button class="btn btn-ghost btn-sm" data-act="assign-status" data-id="${a.id}" data-status="pending">Reopen</button>` : ""}
           ${gradeInfo}
@@ -2913,6 +2959,28 @@
       const a = Edu.assignments.find(function(x){ return x.id === id; });
       if(a){ a.status = status; Edu.save(); toast("Assignment updated"); }
       setView("assignments");
+      return;
+    }
+    if(act === "retry-submit"){
+      // same Idempotency-Key as the first attempt: a reconnect cannot duplicate
+      const a = Edu.assignments.find(function(x){ return x.id === id; });
+      if(!a) return;
+      const file = pendingUploadFiles[id];
+      if(file){ submitPdf(a, file); return; }
+      toast("Draft kept · choose the same PDF again to retry");
+      Edu.state.uploadAssignmentId = id;
+      let input = document.getElementById("pdfInput");
+      if(!input){
+        input = document.createElement("input");
+        input.type = "file";
+        input.accept = "application/pdf,.pdf";
+        input.id = "pdfInput";
+        input.style.display = "none";
+        document.body.appendChild(input);
+        input.addEventListener("change", handlePdfSelected);
+      }
+      input.value = "";
+      input.click();
       return;
     }
     if(act === "submit-pdf" || act === "upload-pdf"){

@@ -120,6 +120,34 @@ describe("sandbox: disposable accounts", () => {
     expect(graded.body.submission.feedback).toBe("Recheck Q3");
   });
 
+  it("student-to-teacher isolation: a teacher only sees and grades their own subject", async () => {
+    const student = await login("SBX-STU01", "Sandbox@1234");
+    const mathTeacher = await login("SBX-FAC01", "Sandbox@1234"); // teaches Mathematics
+
+    const created = await call(submissions, subReq(student.token, "iso-cs-" + Date.now(), { title: "CS isolation HW", subject: "Computer Science" }));
+    const id = created.body.submission.id;
+
+    // not in the Mathematics teacher's list
+    const list = await call(submissions, req({ headers: bearer(mathTeacher.token) }));
+    expect(list.body.submissions.some((s) => s.id === id)).toBe(false);
+
+    // and cannot be graded by them
+    const grade = await call(submissions, req({
+      method: "POST",
+      headers: Object.assign({ "idempotency-key": "iso-grade-" + Date.now() }, bearer(mathTeacher.token)),
+      params: { id }, body: { review: "approved" }
+    }));
+    expect(grade.status).toBe(403);
+
+    // the student cannot grade their own submission either
+    const selfGrade = await call(submissions, req({
+      method: "POST",
+      headers: Object.assign({ "idempotency-key": "iso-self-" + Date.now() }, bearer(student.token)),
+      params: { id }, body: { review: "approved" }
+    }));
+    expect(selfGrade.status).toBe(403);
+  });
+
   it("resets the sandbox and restores the baseline", async () => {
     const student = await login("SBX-STU01", "Sandbox@1234");
     const reset = await call(sandbox, req({ method: "POST", headers: bearer(student.token) }));

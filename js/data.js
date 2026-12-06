@@ -816,7 +816,9 @@ Edu.save = function(){
       concerns: Edu.concerns, fees: Edu.fees, medicalCerts: Edu.medicalCerts,
       notes: Edu.notes, activityPoints: Edu.activityPoints, exams: Edu.exams,
       proctorship: Edu.proctorship, holidays: Edu.holidays, backlogs: Edu.backlogs,
-      notifications: Edu.notifications, logins: Edu.logins, session: Edu.session,
+      notifications: Edu.notifications, logins: Edu.logins,
+      // Date of birth is used once to verify identity; it is never persisted.
+      session: Edu.session ? Object.assign({}, Edu.session, { dob: null }) : null,
       resources: Edu.resources, developers: Edu.developers, books: Edu.books,
       grievances: Edu.grievances, documents: Edu.documents,
       appointments: Edu.appointments, lostfound: Edu.lostfound, emergencyReports: Edu.emergencyReports,

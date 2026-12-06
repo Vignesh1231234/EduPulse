@@ -24,8 +24,14 @@ function json(body, status = 200, headers = {}) {
   };
 }
 
+/* Every error carries a request id so a student can quote it in a support
+ * ticket and staff can find the matching Application Insights entry. */
+function requestId() {
+  return "req_" + Date.now().toString(36) + Math.random().toString(16).slice(2, 8);
+}
+
 function fail(status, code, message) {
-  return json({ error: { code, message } }, status);
+  return json({ error: { code, message, requestId: requestId() } }, status);
 }
 
 function handle(fn) {
