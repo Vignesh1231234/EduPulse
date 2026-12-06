@@ -33,7 +33,7 @@ const EXPECTED_PATHS = [
   "/me", "/summary", "/attendance", "/marks", "/assignments", "/projects", "/eligibility",
   "/corrections", "/corrections/{id}/decision", "/admin/attendance", "/admin/attendance/status",
   "/audit", "/submissions", "/submissions/{id}/grade", "/files", "/files/{id}",
-  "/grievances", "/sync", "/sandbox/reset"
+  "/grievances", "/sync", "/appointments", "/appointments/{id}/cancel", "/demo-fees", "/demo-fees/{id}/pay", "/sandbox/reset"
 ];
 
 describe("OpenAPI document", () => {

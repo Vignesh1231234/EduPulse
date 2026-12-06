@@ -30,6 +30,7 @@ const CORRECTIONS = "EduCorrections";
 const IDEMPOTENCY = "EduIdempotency";
 const AUDIT = "EduAudit";
 const ATTENDANCE = "EduAttendance";
+const { APPOINTMENTS, PAYMENTS } = require("./student-services");
 
 function sandboxUsns() {
   return sandboxAccounts().map(function (a) { return a.usn; });
@@ -92,12 +93,14 @@ const handler = handle(async function (request) {
   }
 
   const usns = sandboxUsns();
-  const cleared = { submissions: 0, files: 0, corrections: 0, idempotency: 0, audit: 0 };
+  const cleared = { submissions: 0, files: 0, corrections: 0, idempotency: 0, audit: 0, appointments: 0, demoPayments: 0 };
   for (const usn of usns) {
     cleared.submissions += await removeRows(SUBMISSIONS, usn);
     cleared.files += await resetFiles(usn);
     cleared.corrections += await removeRows(CORRECTIONS, usn);
     cleared.idempotency += await removeRows(IDEMPOTENCY, usn);
+    cleared.appointments += await removeRows(APPOINTMENTS, usn);
+    cleared.demoPayments += await removeRows(PAYMENTS, usn);
   }
   cleared.audit = await clearAudit(usns);
   const attendance = await restoreAttendance();

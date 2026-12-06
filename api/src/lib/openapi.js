@@ -75,6 +75,14 @@ const idempotencyParam = {
   schema: { type: "string", minLength: 8, example: "submit-a1-1733390000000-x7k2" }
 };
 
+const studentServiceAuthErrors = {
+  401: { $ref: "#/components/responses/Unauthorized" },
+  403: { $ref: "#/components/responses/Forbidden" }
+};
+const serviceRecordId = { name: "id", in: "path", required: true, schema: { type: "string" } };
+const appointmentResponse = { type: "object", properties: { appointment: { type: "object" } } };
+const demoFeeResponse = { type: "object", properties: { fee: { type: "object" } } };
+
 const paths = {
   "/health": {
     get: {
@@ -490,11 +498,89 @@ const paths = {
     }
   },
 
+  "/appointments": {
+    get: {
+      tags: ["Student services"],
+      summary: "List your faculty appointments",
+      description: "Student only. Returns bookings owned by the authenticated account.",
+      operationId: "listAppointments",
+      security: [{ bearerAuth: [] }],
+      responses: { 200: jsonResponse("Your bookings.", { type: "object", properties: { appointments: { type: "array", items: { type: "object" } } } }), ...studentServiceAuthErrors }
+    },
+    post: {
+      tags: ["Student services"],
+      summary: "Request a faculty appointment",
+      description: "Student only. Use the same key and details to retry. The server returns the current status of the existing booking.",
+      operationId: "bookAppointment",
+      security: [{ bearerAuth: [] }],
+      parameters: [{ ...idempotencyParam, description: "Client-generated key tied to one booking request. Reuse it on retry.", schema: { type: "string", minLength: 8, maxLength: 120, pattern: "^[a-zA-Z0-9_-]+$" } }],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", required: ["subject", "date", "slot", "purpose", "mode"],
+        properties: { subject: { type: "string" }, date: { type: "string", format: "date" }, slot: { type: "string" }, purpose: { type: "string" }, mode: { type: "string", enum: ["In person", "Online"] } }
+      } } } },
+      responses: {
+        200: jsonResponse("Current booking after a retry.", appointmentResponse),
+        201: jsonResponse("New booking request.", appointmentResponse),
+        400: { $ref: "#/components/responses/BadRequest" },
+        409: jsonResponse("This key is linked to different booking details.", errorSchema),
+        ...studentServiceAuthErrors
+      }
+    }
+  },
+
+  "/appointments/{id}/cancel": {
+    post: {
+      tags: ["Student services"],
+      summary: "Cancel your appointment",
+      description: "Student only. Repeating the request returns the same cancelled booking.",
+      operationId: "cancelAppointment",
+      security: [{ bearerAuth: [] }],
+      parameters: [serviceRecordId],
+      responses: {
+        200: jsonResponse("Cancelled booking.", appointmentResponse),
+        404: { $ref: "#/components/responses/NotFound" },
+        ...studentServiceAuthErrors
+      }
+    }
+  },
+
+  "/demo-fees": {
+    get: {
+      tags: ["Student services"],
+      summary: "List sample fees and your demo receipts",
+      description: "Student only. Sample balances and receipts are separate from official fee and eligibility data.",
+      operationId: "listDemoFees",
+      security: [{ bearerAuth: [] }],
+      responses: { 200: jsonResponse("Sample fees and current demo payment status.", { type: "object", properties: { fees: { type: "array", items: { type: "object" } } } }), ...studentServiceAuthErrors }
+    }
+  },
+
+  "/demo-fees/{id}/pay": {
+    post: {
+      tags: ["Student services"],
+      summary: "Record a demo fee payment",
+      description: "Student only. Issues one receipt per account and fee. A retry returns that receipt even if the selected demo method changes. No funds are moved.",
+      operationId: "payDemoFee",
+      security: [{ bearerAuth: [] }],
+      parameters: [serviceRecordId],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", required: ["method"], properties: { method: { type: "string", enum: ["upi", "card", "netbanking"] } }
+      } } } },
+      responses: {
+        200: jsonResponse("Existing demo receipt.", demoFeeResponse),
+        201: jsonResponse("New demo receipt.", demoFeeResponse),
+        400: { $ref: "#/components/responses/BadRequest" },
+        404: { $ref: "#/components/responses/NotFound" },
+        ...studentServiceAuthErrors
+      }
+    }
+  },
+
   "/sandbox/reset": {
     post: {
       tags: ["Sandbox"],
       summary: "Reset the disposable sandbox",
-      description: "Staff or a sandbox account. Clears sandbox submissions, files, corrections, idempotency keys and audit entries, restores attendance rows to the seeded baseline, and drops the data cache.",
+      description: "Staff or a sandbox account. Clears sandbox submissions, files, corrections, booking requests, demo receipts, idempotency keys and audit entries, restores attendance rows to the seeded baseline, and drops the data cache.",
       operationId: "resetSandbox",
       security: [{ bearerAuth: [] }],
       responses: {
@@ -524,7 +610,7 @@ const spec = {
       "",
       "**CGPA/SGPA:** one official value on the college's 10-point scale (CGPA 8.24 / 10). Any marks-only value is labelled sgpaFromMarks and is not official.",
       "",
-      "**Writes** require an `Idempotency-Key` header: retries return the first response and never duplicate records.",
+      "**Retries.** Send an `Idempotency-Key` on writes that document it. Demo payments use the account and fee ID to identify retries.",
       "",
       "**Files** are private: uploaded bytes are only retrievable through GET /files/{id} with authorization."
     ].join("\n")
@@ -536,6 +622,7 @@ const spec = {
     { name: "Academics", description: "Profile, summary, attendance, marks, assignments, projects, eligibility." },
     { name: "Attendance", description: "Corrections, teacher marking, audit." },
     { name: "Assignments", description: "PDF submissions, receipts, grading." },
+    { name: "Student services", description: "Appointment requests and demo fee payments." },
     { name: "Files", description: "Private, access-controlled storage." },
     { name: "Sync", description: "Server-side academic sync with conflict detection." },
     { name: "Sandbox", description: "Disposable test accounts and reset." },

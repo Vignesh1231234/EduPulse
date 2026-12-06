@@ -3,7 +3,7 @@
   "info": {
     "title": "EduPulse Student Dashboard API",
     "version": "1.0.0",
-    "description": "Backend for the EduPulse student dashboard.\n\n**Sign in.** POST /auth/login with a demo or sandbox account returns a bearer token (8h). Send it as `Authorization: Bearer <token>`.\n\n**Demo accounts (Demo@1234):** 1NH23CS294 (student), FAC001 (faculty, Mathematics), FAC002 (faculty, Computer Science), STAFF01 (staff).\n\n**Sandbox accounts (Sandbox@1234):** SBX-STU01 (student), SBX-FAC01 (faculty, Mathematics). POST /sandbox/reset clears everything they created.\n\n**Attendance policy (one definition):** Present + Late + approved Medical count as attended; Cancelled classes are excluded; rate = attended / (attended + absent).\n\n**CGPA/SGPA:** one official value on the college's 10-point scale (CGPA 8.24 / 10). Any marks-only value is labelled sgpaFromMarks and is not official.\n\n**Writes** require an `Idempotency-Key` header: retries return the first response and never duplicate records.\n\n**Files** are private: uploaded bytes are only retrievable through GET /files/{id} with authorization."
+    "description": "Backend for the EduPulse student dashboard.\n\n**Sign in.** POST /auth/login with a demo or sandbox account returns a bearer token (8h). Send it as `Authorization: Bearer <token>`.\n\n**Demo accounts (Demo@1234):** 1NH23CS294 (student), FAC001 (faculty, Mathematics), FAC002 (faculty, Computer Science), STAFF01 (staff).\n\n**Sandbox accounts (Sandbox@1234):** SBX-STU01 (student), SBX-FAC01 (faculty, Mathematics). POST /sandbox/reset clears everything they created.\n\n**Attendance policy (one definition):** Present + Late + approved Medical count as attended; Cancelled classes are excluded; rate = attended / (attended + absent).\n\n**CGPA/SGPA:** one official value on the college's 10-point scale (CGPA 8.24 / 10). Any marks-only value is labelled sgpaFromMarks and is not official.\n\n**Retries.** Send an `Idempotency-Key` on writes that document it. Demo payments use the account and fee ID to identify retries.\n\n**Files** are private: uploaded bytes are only retrievable through GET /files/{id} with authorization."
   },
   "servers": [
     {
@@ -31,6 +31,10 @@
     {
       "name": "Assignments",
       "description": "PDF submissions, receipts, grading."
+    },
+    {
+      "name": "Student services",
+      "description": "Appointment requests and demo fee payments."
     },
     {
       "name": "Files",
@@ -1914,13 +1918,377 @@
         }
       }
     },
+    "/appointments": {
+      "get": {
+        "tags": [
+          "Student services"
+        ],
+        "summary": "List your faculty appointments",
+        "description": "Student only. Returns bookings owned by the authenticated account.",
+        "operationId": "listAppointments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your bookings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Student services"
+        ],
+        "summary": "Request a faculty appointment",
+        "description": "Student only. Use the same key and details to retry. The server returns the current status of the existing booking.",
+        "operationId": "bookAppointment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key tied to one booking request. Reuse it on retry.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 120,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "date",
+                  "slot",
+                  "purpose",
+                  "mode"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "slot": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "In person",
+                      "Online"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current booking after a retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New booking request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "This key is linked to different booking details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "unauthorized"
+                        },
+                        "message": {
+                          "type": "string",
+                          "example": "Sign in required."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Student services"
+        ],
+        "summary": "Cancel your appointment",
+        "description": "Student only. Repeating the request returns the same cancelled booking.",
+        "operationId": "cancelAppointment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled booking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appointment": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/demo-fees": {
+      "get": {
+        "tags": [
+          "Student services"
+        ],
+        "summary": "List sample fees and your demo receipts",
+        "description": "Student only. Sample balances and receipts are separate from official fee and eligibility data.",
+        "operationId": "listDemoFees",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sample fees and current demo payment status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/demo-fees/{id}/pay": {
+      "post": {
+        "tags": [
+          "Student services"
+        ],
+        "summary": "Record a demo fee payment",
+        "description": "Student only. Issues one receipt per account and fee. A retry returns that receipt even if the selected demo method changes. No funds are moved.",
+        "operationId": "payDemoFee",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "method"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "upi",
+                      "card",
+                      "netbanking"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing demo receipt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fee": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New demo receipt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fee": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/sandbox/reset": {
       "post": {
         "tags": [
           "Sandbox"
         ],
         "summary": "Reset the disposable sandbox",
-        "description": "Staff or a sandbox account. Clears sandbox submissions, files, corrections, idempotency keys and audit entries, restores attendance rows to the seeded baseline, and drops the data cache.",
+        "description": "Staff or a sandbox account. Clears sandbox submissions, files, corrections, booking requests, demo receipts, idempotency keys and audit entries, restores attendance rows to the seeded baseline, and drops the data cache.",
         "operationId": "resetSandbox",
         "security": [
           {

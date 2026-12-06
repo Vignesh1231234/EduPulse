@@ -89,9 +89,12 @@ window.EduAPI = (function () {
         signal: controller.signal
       });
       if (!response.ok) {
-        var detail = "";
-        try { var ej = await response.json(); detail = (ej && ej.error && ej.error.message) || ""; } catch (e2) {}
-        throw new Error("API responded " + response.status + (detail ? ": " + detail : ""));
+        var detail = null;
+        try { var ej = await response.json(); detail = ej && ej.error; } catch (err) { /* non-JSON error */ }
+        var error = new Error("API responded " + response.status + (detail && detail.message ? ": " + detail.message : ""));
+        error.status = response.status;
+        error.code = detail && detail.code;
+        throw error;
       }
       return await response.json();
     } finally {
@@ -375,6 +378,11 @@ window.EduAPI = (function () {
     submitGrievance: submitGrievance,
     submitAssignment: submitAssignment,
     getSubmissions: getSubmissions,
+    getAppointments: function () { return get("/appointments"); },
+    bookAppointment: function (booking, key) { return post("/appointments", booking, { "idempotency-key": key }); },
+    cancelAppointment: function (id) { return post("/appointments/" + encodeURIComponent(id) + "/cancel", {}); },
+    getDemoFees: function () { return get("/demo-fees"); },
+    payDemoFee: function (id, method) { return post("/demo-fees/" + encodeURIComponent(id) + "/pay", { method: method }); },
     resetSandbox: resetSandbox,
     gradeSubmission: gradeSubmission,
     openFile: openFile,

@@ -1,6 +1,6 @@
 # EduPulse API — Phase 1
 
-Read-only HTTP API for the EduPulse student dashboard, built with **Azure Functions (Node.js, v4 programming model)** and **Azure Table Storage**.
+HTTP API for the EduPulse student dashboard, built with **Azure Functions (Node.js, v4 programming model)** and **Azure Table Storage**.
 
 Phase 1 goal: prove the full path — static site → API → database → Azure — without breaking the live demo. Every endpoint returns the same demo data the site already shows.
 
@@ -197,7 +197,8 @@ Send the token as Authorization: Bearer <token>.
 
 ### Guarantees
 
-- **Authorization is server-side** in every handler (equireAuth(request, roles) plus subject/ownership checks).
+- **Authorization is server-side** in every handler (
+equireAuth(request, roles) plus subject/ownership checks).
 - **Idempotent writes**: replaying a request with the same Idempotency-Key returns the first response and never creates a second record (double clicks, retries).
 - **Audited changes**: attendance corrections record actor, action, before/after and time; students can read their own history.
 - **Centralized calculations** in src/lib/academics.js (attendance rate, 10-point grades, SGPA/CGPA, eligibility rules).
@@ -237,6 +238,13 @@ Regenerate the committed OpenAPI file after editing src/lib/openapi.js:
 node scripts/export-openapi.js
 `
 
+### Student services
+
+- `GET /api/appointments` lists the signed-in student's bookings. `POST /api/appointments` creates a pending request. Keep the same `Idempotency-Key` and booking details when retrying. `POST /api/appointments/{id}/cancel` can be repeated safely.
+- `GET /api/demo-fees` returns sample fees and demo receipts. `POST /api/demo-fees/{id}/pay` accepts a demo method and returns one receipt per student and fee. These receipts do not affect official balances or eligibility.
+
+Set `EDUPULSE_TABLE_CONNECTION` for persistence across Azure Functions instances and restarts. The API creates `EduAppointments` and `EduDemoPayments` on first use. With no connection configured, the local API stores the records in memory. The browser's standalone demo still keeps its sample records on the device.
+
 ### Sandbox (disposable test accounts)
 
 | USN | Role | Password |
@@ -245,7 +253,7 @@ node scripts/export-openapi.js
 | SBX-FAC01 | faculty (Mathematics) | Sandbox@1234 |
 
 POST /api/sandbox/reset (staff or a sandbox account) clears sandbox submissions, files,
-corrections, idempotency keys and audit entries, restores attendance rows to the seeded
+corrections, appointment requests, demo receipts, idempotency keys and audit entries, restores attendance rows to the seeded
 baseline, and drops the data cache.
 
 ### What the tests pin down

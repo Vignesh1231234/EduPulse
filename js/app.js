@@ -6,7 +6,7 @@
     marks: { title: "Marks", sub: "Exams, scores and academic performance." },
     assignments: { title: "Assignments", sub: "Homework, projects and deadlines." },
     projects: { title: "Projects", sub: "Collaborate and track your work." },
-    fees: { title: "Fees", sub: "View and pay your college fees securely." },
+    fees: { title: "Fees", sub: "Review sample fees and try demo checkout." },
     help: { title: "Help Centre", sub: "Raise concerns and get support from your teachers." },
     medical: { title: "Medical Certificates", sub: "Upload medical certificates for teacher approval." },
     notes: { title: "Notes", sub: "Subject notes shared by your teachers." },
@@ -134,6 +134,7 @@
 
   /* ---------------- eligibility engine ---------------- */
   function examFeeDue(){
+    if(Edu.session?.verified) return null;
     return Edu.fees.filter(function(f){ return f.category === "Exam" && f.status !== "paid"; }).reduce(function(s,f){ return s + f.amount; }, 0);
   }
 
@@ -151,7 +152,7 @@
     return {
       exam: [
         item("Exam", "Attendance ≥ " + rules.minAttendance + "%", att.rate >= rules.minAttendance, att.rate + "% overall", "Attend more classes or submit an approved medical certificate.", "/attendance", att.held === 0),
-        item("Exam", "Exam fees paid", feeDue === 0, feeDue ? "₹" + feeDue.toLocaleString("en-IN") + " due" : "All cleared", "Pay the exam fee in the Fees section.", "/fees", Edu.fees == null),
+        item("Exam", "Exam fees paid", feeDue === 0, feeDue === null ? "Awaiting official fee status" : feeDue ? "₹" + feeDue.toLocaleString("en-IN") + " due" : "All cleared", feeDue === null ? "Confirm your fee status with the college office." : "Try the exam fee demo in the Fees section.", "/fees", feeDue === null),
         item("Exam", "Internal marks ≥ " + rules.minInternal + "%", mk.avg >= rules.minInternal, mk.avg + "% average", "Improve internals by resubmitting assignments."),
         item("Exam", "CGPA ≥ " + rules.minCgpa.toFixed(1) + " / 10", cgpa >= rules.minCgpa, cgpa.toFixed(2) + " / 10 CGPA", "Clear backlogs and improve grades.")
       ],
@@ -216,7 +217,7 @@
         : "You are not yet eligible for exams ❌. Missing: " + bad.map(function(x){ return x.name + " (" + x.detail + ")"; }).join("; ") + ". Fix: " + bad.map(function(x){ return x.fix; }).join(" ");
     }
     if(/marks|score|percentage|grade/.test(q)) return "Your average marks are " + mk.avg + "% (" + mk.grade.letter + " · " + mk.grade.label + "). Best subject: " + mk.best.sub + " (" + mk.best.p + "%), weakest: " + mk.worst.sub + " (" + mk.worst.p + "%).";
-    if(/fee|due|payment|paid/.test(q)) return feeDue ? "You have ₹" + feeDue.toLocaleString("en-IN") + " in unpaid fees. Pay them from the Fees section to avoid late fines." : "All your fees are paid ✅.";
+    if(/fee|due|payment|paid/.test(q)) return Edu.session?.verified ? "The Fees page shows sample fees. Confirm your actual balance with the college office." : feeDue ? "Your demo balance is ₹" + feeDue.toLocaleString("en-IN") + "." : "All sample fees are marked paid.";
     if(/assignment|deadline|homework|submission/.test(q)){
       const pend = Edu.assignments.filter(function(a){ return a.status === "pending"; });
       const over = pend.filter(function(a){ return a.due < Edu.todayKey(); });
@@ -705,9 +706,9 @@
           <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Add Task</button></div>
         </form>`;
     } else if(type === "pay-fee"){
-      const fee = Edu.fees.find(function(x){ return x.id === Edu.state.payFeeId; });
+      const fee = (feeRecords() || []).find(function(x){ return x.id === Edu.state.payFeeId; });
       if(!fee) return;
-      html = `<div class="modal-title">Pay Fee</div><div class="modal-sub">Secure checkout (demo)</div>
+      html = `<div class="modal-title">Pay Fee</div><div class="modal-sub">Demo checkout · No money is charged</div>
         <div class="card" style="margin:14px 0; padding:16px; background:rgba(139,92,246,.07); border-color:rgba(139,92,246,.25)">
           <div class="fee-title">${esc(fee.title)}</div>
           <div class="fee-meta"><span class="subject-tag">${esc(fee.category || "Fee")}</span><span>·</span><span>Due ${Edu.fmtDate(Edu.dateFromKey(fee.due))}</span></div>
@@ -720,7 +721,7 @@
             <option value="netbanking">Net Banking</option>
           </select>
         </div>
-        <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="close-modal">Cancel</button><button type="button" class="btn btn-primary" data-act="confirm-pay" data-id="${fee.id}">Pay ₹${Number(fee.amount||0).toLocaleString("en-IN")}</button></div>`;
+        <div class="modal-foot"><button type="button" class="btn btn-ghost" data-act="close-modal">Cancel</button><button type="button" class="btn btn-primary" data-act="confirm-pay" data-id="${esc(fee.id)}" ${serverStudent() && serviceState("fees").busy.has(fee.id) ? "disabled" : ""}>Pay ₹${Number(fee.amount||0).toLocaleString("en-IN")}</button></div>`;
     }
     const root = document.getElementById("modalRoot");
     root.innerHTML = `<div class="modal-overlay" data-act="close-modal"><div class="modal"><div class="modal-inner">${html}</div></div></div>`;
@@ -1556,15 +1557,135 @@
     return `<div class="proj-grid">${cards}</div>`;
   }
 
+  /* ---------------- server-backed student services ---------------- */
+  const studentServices = {
+    appointments: { load: "getAppointments", field: "appointments" },
+    fees: { load: "getDemoFees", field: "fees" }
+  };
+  let studentServiceState = { session: null };
+  let renderedPage;
+
+  function serverStudent(){
+    return Boolean(Edu.session?.verified && Edu.session.serverRole === "student");
+  }
+
+  function serviceState(page){
+    if(studentServiceState.session !== Edu.session) studentServiceState = { session: Edu.session };
+    return studentServiceState[page] || (studentServiceState[page] = { records: null, busy: new Set() });
+  }
+
+  function refreshStudentPage(page){
+    if(renderedPage === page && isLoggedIn()) setView(page);
+  }
+
+  async function loadStudentService(page){
+    if(!serverStudent()) return;
+    const state = serviceState(page);
+    if(state.loading || state.records) return;
+    state.loading = true;
+    state.error = false;
+    refreshStudentPage(page);
+    try{
+      if(!window.EduAPI || !EduAPI.isConfigured || !EduAPI.isAuthed()) throw new Error("Session unavailable");
+      const service = studentServices[page];
+      const result = await EduAPI[service.load]();
+      if(!Array.isArray(result?.[service.field])) throw new Error("Unexpected response");
+      state.records = result[service.field];
+    } catch(err){
+      state.error = true;
+    } finally {
+      state.loading = false;
+      if(state === serviceState(page)) refreshStudentPage(page);
+    }
+  }
+
+  function serviceAvailability(page){
+    if(!Edu.session?.verified) return "";
+    if(!serverStudent()) return '<div class="card empty">This service is available to students.</div>';
+    const state = serviceState(page);
+    if(state.records) return "";
+    return state.error
+      ? '<div class="card"><p>Could not load this service. Check your connection or sign in again if your session expired.</p><button class="btn btn-ghost" data-act="reload-student-service" data-val="' + page + '">Retry</button></div>'
+      : '<div class="card empty" role="status">Loading from the server…</div>';
+  }
+
+  function bookingDraft(value){
+    const state = serviceState("appointments");
+    const key = "edupulse.pendingAppointment." + Edu.session.usn;
+    if(arguments.length === 0){
+      if(state.draft === undefined){
+        try { state.draft = JSON.parse(sessionStorage.getItem(key)); }
+        catch(err) { state.draft = null; }
+      }
+      return state.draft;
+    }
+    state.draft = value;
+    try {
+      if(value) sessionStorage.setItem(key, JSON.stringify(value));
+      else sessionStorage.removeItem(key);
+    } catch(err) { /* The draft remains available in memory. */ }
+  }
+
+  async function writeStudentService(page, operation, button, send, apply){
+    const state = serviceState(page);
+    if(!state.records || state.busy.has(operation)) return;
+    state.busy.add(operation);
+    if(button) button.disabled = true;
+    try{
+      const result = await send();
+      if(state === serviceState(page)) apply(result, state);
+    } catch(err){
+      if(state !== serviceState(page)) return;
+      if(operation === "new-booking" && (err.code === "invalid_appointment" || err.code === "past_appointment" || err.code === "idempotency_conflict")){
+        bookingDraft(null);
+        toast(err.message);
+      } else {
+        toast(err.status === 401 ? "Your session expired. Sign in again to retry." : "The server did not confirm. Retry to check the result.");
+      }
+    } finally {
+      state.busy.delete(operation);
+      if(button) button.disabled = false;
+      if(state === serviceState(page)) refreshStudentPage(page);
+    }
+  }
+
+  function sendBooking(payload, button){
+    if(serviceState("appointments").busy.has("new-booking")) return;
+    let draft = bookingDraft();
+    if(!draft){
+      if(!payload) return;
+      draft = { payload: payload, key: window.crypto.randomUUID() };
+      bookingDraft(draft);
+    }
+    const request = writeStudentService("appointments", "new-booking", button,
+      function(){ return EduAPI.bookAppointment(draft.payload, draft.key); },
+      function(result, state){
+        const booking = result.appointment;
+        if(!booking?.id) throw new Error("Missing booking");
+        state.records = [booking].concat(state.records.filter(function(a){ return a.id !== booking.id; }));
+        bookingDraft(null);
+        toast(booking.status === "cancelled" ? "Booking already cancelled" : "Booking requested · " + booking.faculty);
+      });
+    refreshStudentPage("appointments");
+    return request;
+  }
+
+  function feeRecords(){
+    return Edu.session?.verified ? serviceState("fees").records : Edu.fees;
+  }
+
   /* ---------------- fees ---------------- */
   function renderFees(){
+    const unavailable = serviceAvailability("fees");
+    if(unavailable) return unavailable;
+    const fees = feeRecords();
     const f = Edu.state.feesFilter || "all";
     const today = Edu.todayKey();
     function feeStatus(x){ return x.status === "paid" ? "paid" : (x.due < today ? "overdue" : "pending"); }
-    const list = Edu.fees.filter(function(x){ const st = feeStatus(x); return f === "all" ? true : st === f; }).sort(function(a,b){ return a.due.localeCompare(b.due); });
-    const totalDue = Edu.fees.filter(function(x){ return x.status !== "paid"; }).reduce(function(s,x){ return s + (x.amount||0); }, 0);
-    const totalPaid = Edu.fees.filter(function(x){ return x.status === "paid"; }).reduce(function(s,x){ return s + (x.amount||0); }, 0);
-    const pendingCount = Edu.fees.filter(function(x){ return x.status !== "paid"; }).length;
+    const list = fees.filter(function(x){ const st = feeStatus(x); return f === "all" ? true : st === f; }).sort(function(a,b){ return a.due.localeCompare(b.due); });
+    const totalDue = fees.filter(function(x){ return x.status !== "paid"; }).reduce(function(s,x){ return s + (x.amount||0); }, 0);
+    const totalPaid = fees.filter(function(x){ return x.status === "paid"; }).reduce(function(s,x){ return s + (x.amount||0); }, 0);
+    const pendingCount = fees.filter(function(x){ return x.status !== "paid"; }).length;
     const filters = [["all","All"],["pending","Pending"],["overdue","Overdue"],["paid","Paid"]];
     const rows = list.map(function(x){
       const st = feeStatus(x);
@@ -1586,7 +1707,7 @@
           <span class="badge ${b[0]}"><i></i>${b[1]}</span>
         </div>
         <div class="fee-actions">
-          ${x.status !== "paid" ? `${provPill("sample", "Demo payment")}<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}" title="Demo checkout - no real money is charged">Pay now (demo)</button>` : `<span class="pill green">Receipt saved</span>${provPill("saved", "Saved on this device")}`}
+          ${x.status !== "paid" ? `${provPill("sample", "Demo payment")}<button class="btn btn-primary btn-sm" data-act="pay-fee" data-id="${x.id}" title="Demo checkout - no real money is charged">Pay now (demo)</button>` : `<span class="pill green">Receipt saved</span>${x.sample ? provPill("sample", "Sample receipt") : serverStudent() ? provPill("server", "Server demo receipt") : provPill("saved", "Saved on this device")}`}
         </div>
       </div>`;
     }).join("");
@@ -1594,14 +1715,14 @@
     return `
       <div class="stat-grid">
         <div class="card stat-card"><div class="stat-icon si-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 11h18M5 7l2 10h10l2-10"/></svg></div><div class="stat-meta"><div class="stat-label">Total Due</div><div class="stat-value">₹${totalDue.toLocaleString("en-IN")}</div><div class="stat-sub">${pendingCount} item(s) pending</div></div></div>
-        <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Total Paid</div><div class="stat-value">₹${totalPaid.toLocaleString("en-IN")}</div><div class="stat-sub">Receipts saved on this device</div></div></div>
-        <div class="card stat-card"><div class="stat-icon si-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Next Due</div><div class="stat-value">${pendingCount ? Edu.fmtShort(Edu.dateFromKey(Edu.fees.filter(function(x){return x.status!=='paid';}).sort(function(a,b){return a.due.localeCompare(b.due);})[0].due)) : "—"}</div><div class="stat-sub">Stay on track to avoid late fees</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-meta"><div class="stat-label">Total Paid</div><div class="stat-value">₹${totalPaid.toLocaleString("en-IN")}</div><div class="stat-sub">${serverStudent() ? "Demo receipts" : "Receipts saved on this device"}</div></div></div>
+        <div class="card stat-card"><div class="stat-icon si-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div class="stat-meta"><div class="stat-label">Next Due</div><div class="stat-value">${pendingCount ? Edu.fmtShort(Edu.dateFromKey(fees.filter(function(x){return x.status!=='paid';}).sort(function(a,b){return a.due.localeCompare(b.due);})[0].due)) : "—"}</div><div class="stat-sub">Stay on track to avoid late fees</div></div></div>
       </div>
       <div class="filter-row">
         ${filters.map(function(x){ return `<button class="chip ${f === x[0] ? "active" : ""}" data-act="fees-filter" data-val="${x[0]}">${x[1]}</button>`; }).join("")}
       </div>
       <div class="fee-list">${rows || '<div class="card empty">No fees in this view.</div>'}</div>
-      <div class="card"><div class="muted-note">Payments shown here are a demo flow (no real money is charged). When a real payment gateway is connected, receipts and status will be confirmed by the backend.</div></div>
+      <div class="card"><div class="muted-note">Demo checkout uses sample fees. No money is charged.</div></div>
     `;
   }
 
@@ -1944,7 +2065,7 @@
     const insights = [
       att.rate < 75 ? { cls:"red", text:"Attendance is " + att.rate + "% - below the 75% exam limit." } : { cls:"green", text:"Attendance is " + att.rate + "% - above the 75% limit." },
       activeBacklogs ? { cls:"amber", text:activeBacklogs + " active backlog(s) block placements." } : { cls:"green", text:"No active backlogs." },
-      feeDue ? { cls:"amber", text:"₹" + feeDue.toLocaleString("en-IN") + " in fees is still due." } : { cls:"green", text:"All fees paid." },
+      Edu.session?.verified ? { cls:"violet", text:"Official fee status is unverified." } : feeDue ? { cls:"amber", text:"₹" + feeDue.toLocaleString("en-IN") + " in sample fees is still due." } : { cls:"green", text:"All sample fees are marked paid." },
       { cls:"violet", text:"Average marks " + mk.avg + "% · CGPA " + Edu.academics.cgpa.toFixed(2) + " / 10 · SGPA " + Edu.academics.sgpa.toFixed(2) + " / 10" }
     ];
     return `
@@ -2277,8 +2398,14 @@
 
   /* ---------------- faculty appointments ---------------- */
   function renderAppointments(){
+    const unavailable = serviceAvailability("appointments");
+    if(unavailable) return unavailable;
+    const state = serviceState("appointments");
+    const appointments = serverStudent() ? state.records : Edu.appointments;
+    const draft = serverStudent() ? bookingDraft() : null;
+    const requester = Edu.session?.name ? "Parents of " + Edu.session.name : "Parent or guardian";
     const stMap = { confirmed:["green","Confirmed"], pending:["amber","Pending"], cancelled:["red","Cancelled"] };
-    const rows = Edu.appointments.slice().sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); }).map(function(a){
+    const rows = appointments.slice().sort(function(a,b){ return (a.date||"").localeCompare(b.date||""); }).map(function(a){
       const d = Edu.dateFromKey(a.date);
       const st = stMap[a.status] || ["neutral", a.status];
       return `<div class="card appt-card">
@@ -2288,25 +2415,26 @@
           <div class="appt-meta">${esc(a.purpose)} · ${esc(a.mode)} · ${esc(a.slot)}<br/>${esc(a.requester)}</div>
         </div>
         <span class="pill ${st[0]}">${st[1]}</span>
-        ${a.status !== "cancelled" ? `<button class="btn btn-ghost btn-sm" data-act="cancel-appt" data-id="${a.id}">Cancel</button>` : ""}
+        ${a.status !== "cancelled" ? `<button class="btn btn-ghost btn-sm" data-act="cancel-appt" data-id="${esc(a.id)}" ${state.busy.has(a.id) ? "disabled" : ""}>Cancel</button>` : ""}
       </div>`;
     }).join("");
     return `
       <div class="card form-card">
         <div class="card-head"><div><div class="card-title">Book an Appointment</div><div class="card-sub">Parents can request a meeting with faculty.</div></div></div>
+        ${draft ? `<div role="status"><p>Booking awaiting confirmation · ${esc(draft.payload.subject)} · ${esc(draft.payload.date)} at ${esc(draft.payload.slot)}</p><button class="btn btn-primary" data-act="retry-booking" ${state.busy.has("new-booking") ? "disabled" : ""}>${state.busy.has("new-booking") ? "Requesting…" : "Retry booking"}</button></div>` : `
         <form id="form-appointment" class="form-grid" data-type="appointment">
           <div class="form-grid-2">
             <div class="field"><label>Faculty</label><select name="faculty">${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(Edu.TEACHERS[s].name)}|${esc(s)}">${esc(Edu.TEACHERS[s].name)} (${esc(s)})</option>`; }).join("")}</select></div>
-            <div class="field"><label>Requested by</label><select name="requester"><option>Parents of Vignesh V</option></select></div>
+            <div class="field"><label>Requested by</label><select name="requester"><option>${esc(serverStudent() ? requester : "Parents of Vignesh V")}</option></select></div>
             <div class="field"><label>Purpose</label><select name="purpose"><option>Academic advising</option><option>Project guidance</option><option>Attendance / marks discussion</option><option>Counselling</option><option>Parent-teacher meeting</option></select></div>
             <div class="field"><label>Mode</label><select name="mode"><option>In person</option><option>Online</option></select></div>
             <div class="field"><label>Date</label><input name="date" type="date" required min="${Edu.todayKey()}"/></div>
             <div class="field"><label>Time slot</label><select name="slot">${Edu.slots.map(function(s){ return `<option>${s}</option>`; }).join("")}</select></div>
           </div>
           <div class="modal-foot"><button type="submit" class="btn btn-primary">Request Booking</button></div>
-        </form>
+        </form>`}
       </div>
-      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">My Bookings</div><span class="badge neutral">${Edu.appointments.length} total</span></div>
+      <div class="card-head" style="margin:6px 2px 0"><div class="card-title">My Bookings</div><span class="badge neutral">${appointments.length} total</span></div>
       <div class="appt-list">${rows}</div>`;
   }
 
@@ -2781,6 +2909,7 @@
 
   function setView(name){
     const key = (TITLES[name] && renderers[name]) ? name : "dashboard";
+    renderedPage = key;
     const html = renderers[key]();
     const el = document.getElementById("view");
     el.innerHTML = html;
@@ -2832,6 +2961,7 @@
     // Overdue shortcut in query: #/assignments?filter=overdue
     if(key === "assignments" && /(?:^|[?&])filter=overdue\b/.test(h)) Edu.state.assignFilter = "overdue";
     setView(key);
+    if(Object.hasOwn(studentServices, key)) loadStudentService(key);
     if(key === "assignments" && Edu.state.focusAssignment){
       const el = document.getElementById("assign-" + Edu.state.focusAssignment);
       if(el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
@@ -2931,7 +3061,12 @@
         toast("Demo reset · starting a clean run");
         setTimeout(function(){ location.reload(); }, 400);
       };
-      if(window.EduAPI && EduAPI.isAuthed()){ EduAPI.resetSandbox().then(finish); } else { finish(); }
+      if(window.EduAPI && EduAPI.isAuthed()){
+        EduAPI.resetSandbox().then(function(result){
+          if(result.ok && result.body.sandboxAccounts.includes(Edu.session?.usn)) bookingDraft(null);
+          finish();
+        });
+      } else { finish(); }
       return;
     }
     if(act === "print"){
@@ -3089,6 +3224,14 @@
       closeModal();
       return;
     }
+    if(act === "reload-student-service"){
+      if(Object.hasOwn(studentServices, val)) loadStudentService(val);
+      return;
+    }
+    if(act === "retry-booking"){
+      if(serverStudent()) sendBooking(null, actEl);
+      return;
+    }
     if(act === "fees-filter"){
       Edu.state.feesFilter = val;
       Edu.save();
@@ -3096,11 +3239,26 @@
       return;
     }
     if(act === "pay-fee"){
+      if(serverStudent() && serviceState("fees").busy.has(id)) return;
       Edu.state.payFeeId = id;
       openModal("pay-fee");
       return;
     }
     if(act === "confirm-pay"){
+      if(serverStudent()){
+        const method = document.getElementById("pay-method")?.value;
+        const fee = feeRecords()?.find(function(x){ return x.id === id && x.status !== "paid"; });
+        if(!fee || !method) return;
+        writeStudentService("fees", id, actEl, function(){ return EduAPI.payDemoFee(id, method); },
+          function(result, state){
+            if(result.fee?.id !== id || !result.fee.receipt) throw new Error("Missing receipt");
+            state.records = state.records.map(function(x){ return x.id === id ? result.fee : x; });
+            if(document.getElementById("pay-method") && Edu.state.payFeeId === id) closeModal();
+            toast("Demo receipt saved · " + result.fee.receipt);
+          });
+        return;
+      }
+      if(Edu.session?.verified) return;
       const fee = Edu.fees.find(function(x){ return x.id === id; });
       if(fee && fee.status !== "paid"){
         fee.status = "paid";
@@ -3176,6 +3334,16 @@
       return;
     }
     if(act === "cancel-appt"){
+      if(serverStudent()){
+        writeStudentService("appointments", id, actEl, function(){ return EduAPI.cancelAppointment(id); },
+          function(result, state){
+            if(result.appointment?.id !== id) throw new Error("Missing booking");
+            state.records = state.records.map(function(x){ return x.id === id ? result.appointment : x; });
+            toast("Booking cancelled");
+          });
+        return;
+      }
+      if(Edu.session?.verified) return;
       const apt = Edu.appointments.find(function(x){ return x.id === id; });
       if(apt){ apt.status = "cancelled"; Edu.save(); toast("Booking cancelled"); setView("appointments"); }
       return;
@@ -3412,6 +3580,11 @@
       const date = form.querySelector('[name="date"]').value;
       const slot = form.querySelector('[name="slot"]').value;
       if(!date || date < Edu.todayKey()){ toast("Choose a valid upcoming date"); return; }
+      if(serverStudent()){
+        sendBooking({ subject:fac[1], date:date, slot:slot, purpose:purpose, mode:mode }, form.querySelector('[type="submit"]'));
+        return;
+      }
+      if(Edu.session?.verified) return;
       Edu.appointments.unshift({ id:"apt"+Date.now(), faculty:fac[0], subject:fac[1], date:date, slot:slot, purpose:purpose, mode:mode, requester:requester, status:"pending" });
       Edu.save();
       notify("Appointment requested", fac[0] + " · " + purpose + " · " + Edu.fmtDate(Edu.dateFromKey(date)), "appointments");
