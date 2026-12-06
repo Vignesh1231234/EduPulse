@@ -50,6 +50,13 @@ function toEntity(partitionKey, rowKey, item) {
   return entity;
 }
 
+/* OData property names are case-sensitive: Table Storage expects
+ * `PartitionKey` (capital P/K), not the camelCase used by the SDK entities.
+ * A lowercase filter silently matches nothing in Azure. */
+function partitionFilter(partitionKey) {
+  return "PartitionKey eq '" + String(partitionKey).replace(/'/g, "''") + "'";
+}
+
 async function list(table, partitionKey) {
   const client = clientFor(table);
   if (!client) {
@@ -57,7 +64,7 @@ async function list(table, partitionKey) {
   }
   await ensureTable(client);
   const rows = [];
-  const options = partitionKey ? { queryOptions: { filter: `partitionKey eq '${String(partitionKey).replace(/'/g, "''")}'` } } : {};
+  const options = partitionKey ? { queryOptions: { filter: partitionFilter(partitionKey) } } : {};
   for await (const row of client.listEntities(options)) {
     rows.push(Object.assign({ partitionKey: row.partitionKey, rowKey: row.rowKey }, fromEntity(row)));
   }
@@ -131,4 +138,4 @@ async function remove(table, partitionKey, rowKey) {
   }
 }
 
-module.exports = { connectionString, clientFor, ensureTable, list, get, put, insertIfAbsent, remove, memoryTable };
+module.exports = { connectionString, clientFor, ensureTable, partitionFilter, list, get, put, insertIfAbsent, remove, memoryTable };
