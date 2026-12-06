@@ -1144,9 +1144,8 @@
 
     const stats = [
       { icon:"cal", tint:"si-green", label:"Attendance", value: att.rate+"%",
-        sub: att.attended+" attended of "+att.held+" · "+att.present+"P / "+att.late+"L / "+att.absent+"A" + (att.medical ? " / "+att.medical+"ML" : ""),
-        formula: "rate = (P + L + ML) ÷ (P + L + ML + A)",
-        tip: att.rate+"% = "+att.attended+" ÷ "+att.held+". "+Edu.ATTENDANCE_POLICY.label+".",
+        sub: att.attended+" of "+att.held+" classes attended",
+        tip: att.rate+"% = "+att.attended+" attended ÷ "+att.held+" held ("+att.present+" present, "+att.late+" late, "+att.absent+" absent"+(att.medical ? ", "+att.medical+" medical" : "")+"). "+Edu.ATTENDANCE_POLICY.label+".",
         delay:"0s", to:"/attendance" },
       { icon:"award", tint:"si-violet", label:"Average Marks", value: mk.avg+"%", sub: "Overall · CGPA "+Edu.academics.cgpa.toFixed(2)+" / 10", delay:"0.08s", to:"/marks" },
       { icon:"clip", tint:"si-amber", label:"Pending Assignments", value: String(pending.length),
