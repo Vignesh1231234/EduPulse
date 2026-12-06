@@ -811,3 +811,68 @@ details.nav-group > summary.nav-section::after { content: "?"; font-size: 11px; 
 details.nav-group[open] > summary.nav-section::after { content: "?"; }
 
 .unverified-note { margin-bottom: 14px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ============ Correction tracker ============ */
+.track-ref { font-family: monospace; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.05); padding: 2px 6px; border-radius: 6px; margin-left: 6px; }
+.track-history { margin-top: 6px; }
+.track-history summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.track-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.track-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; }
+.track-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; background: #f59e0b; flex: 0 0 auto; }
+.track-dot.open { background: #f43f5e; }
+.track-dot.in_review { background: #f59e0b; }
+.track-dot.resolved { background: #10b981; }
+
+/* ============ Notifications ============ */
+.notif-prefs { display: grid; gap: 8px; margin: 10px 0 12px; }
+.notif-prefs-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.notif-prefs select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border, #2a2a3a); background: transparent; color: inherit; }
+.notif-cat { font-size: 10px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); margin-left: 4px; }
+.notif-dates { display: block; font-size: 12px; margin-top: 3px; color: #fbbf24; }
+.notif-dates s { opacity: .7; }
+
+/* ============ Exam-day card ============ */
+.exam-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+.exam-fact { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+.exam-k { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.exam-v { font-size: 14px; font-weight: 700; }
+.exam-docs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.exam-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+/* ============ Attendance planner ============ */
+.planner { margin-top: 18px; }
+.planner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.planner-row { padding: 14px; display: grid; gap: 8px; }
+.planner-risk { border-color: rgba(244,63,94,.45); }
+.planner-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.planner-subject { font-weight: 700; }
+.planner-calc { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.planner-calc b { color: inherit; }
+.planner-scenario { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.planner-scenario input[type=range] { flex: 1 1 120px; min-width: 100px; }
+.today-bright { border-color: rgba(139,92,246,.5); }
+
+/* ============ Print ============ */
+@media print {
+  body.printing-examCard * { visibility: hidden; }
+  body.printing-examCard #examCard, body.printing-examCard #examCard * { visibility: visible; }
+  body.printing-examCard #examCard { position: absolute; left: 0; top: 0; width: 100%; border: none; background: #fff; color: #000; }
+  body.printing-examCard .exam-actions, body.printing-examCard .prov-row { display: none !important; }
+  #sidebar, #topbar, .toast-root, .modal-overlay { display: none !important; }
+}
+
+/* ============ Assistant shows its work ============ */
+.chat-work { margin-top: 8px; display: grid; gap: 4px; border-top: 1px dashed rgba(255,255,255,.12); padding-top: 8px; }
+.chat-work-row { display: flex; gap: 8px; font-size: 12px; }
+.chat-work-k { flex: 0 0 84px; font-weight: 700; color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: .4px; padding-top: 2px; }
+.chat-link { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #a78bfa; }
+
+/* ============ Guided demo ============ */
+.guided-demo { margin-bottom: 18px; }
+.guided-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.guided-step { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.06); }
+.guided-step.done { border-color: rgba(16,185,129,.4); }
+.guided-num { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: rgba(139,92,246,.16); color: #c4b5fd; flex: 0 0 auto; }
+.guided-step.done .guided-num { background: rgba(16,185,129,.16); color: #34d399; }
+.guided-main { flex: 1; min-width: 0; }
+.guided-title { font-size: 13.5px; font-weight: 700; }

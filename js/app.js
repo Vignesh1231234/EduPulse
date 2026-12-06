@@ -249,8 +249,58 @@
     return out.slice(0, 8);
   }
 
+  /* "Can I miss Friday's lab?" - answer with the exact record, the rule, the
+   * calculation and a link. Say explicitly what is missing when it is. */
+  function missAnswer(q){
+    if(!/\b(miss|skip|bunk|attend)\b/i.test(q)) return null;
+    const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const dayName = DAYS.find(function(d){ return new RegExp("\\b" + d + "\\b", "i").test(q); });
+    const kindMatch = /(\blab\b|\btutorial\b|\blecture\b)/i.exec(q);
+    const kind = kindMatch ? kindMatch[1].toLowerCase() : null;
+    const subject = Edu.SUBJECTS.find(function(s){ return q.toLowerCase().includes(s.toLowerCase()); });
+    const today = new Date();
+    const offset = dayName ? (DAYS.indexOf(dayName) - today.getDay() + 7) % 7 : 0;
+    const target = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+    const dk = Edu.dateKey(target);
+
+    if(!dayName){
+      return { text: "Tell me which day (for example “Can I miss Friday’s lab?”) and I’ll check that day’s timetable and your attendance.", source: null };
+    }
+    const classes = (Edu.timetable || []).filter(function(c){ return c.day === target.getDay(); })
+      .filter(function(c){ return !kind || c.kind.toLowerCase() === kind; })
+      .filter(function(c){ return !subject || c.subject === subject; });
+    if(!classes.length){
+      const what = (kind || "class") + " on " + dayName + (subject ? " for " + subject : "");
+      return { text: "I can’t answer that: I have no " + what + " in the timetable. The timetable may be out of date.", source: null, link: { label: "Check attendance", to: "/attendance" } };
+    }
+    const cls = classes[0];
+    const stats = Edu.subjectStats(cls.subject);
+    const plan = Edu.attendancePlan(cls.subject, Edu.eligibilityRules.minAttendance, 1);
+    const rateIfMiss = Math.round(100 * stats.attended / (stats.held + 1));
+    const rateIfAttend = Math.round(100 * (stats.attended + 1) / (stats.held + 1));
+    const min = Edu.eligibilityRules.minAttendance;
+    const verdict = rateIfMiss >= min
+      ? "Yes - missing it still keeps you at " + rateIfMiss + "%."
+      : (rateIfAttend >= min ? "Better not - attend to stay at or above " + min + "%." : "Attending won’t be enough on its own; your " + cls.subject + " attendance needs a broader fix.");
+    return {
+      text: verdict,
+      source: "Your academic record · timetable",
+      work: [
+        { k: "Class", v: cls.subject + " " + cls.kind + " · " + dayName + " " + Edu.fmtMin(Edu.toMin(cls.start)) + "–" + Edu.fmtMin(Edu.toMin(cls.end)) + " · Room " + cls.room },
+        { k: "Record", v: stats.rate + "% recorded · " + stats.attended + "/" + stats.held + " attended (" + stats.present + "P + " + stats.late + "L + " + stats.medical + "ML, " + stats.absent + "A)" },
+        { k: "Rule", v: "Minimum " + min + "% · " + Edu.ATTENDANCE_POLICY.formula },
+        { k: "If you miss", v: stats.attended + " ÷ (" + stats.held + " + 1) = " + rateIfMiss + "%" },
+        { k: "If you attend", v: "(" + stats.attended + " + 1) ÷ (" + stats.held + " + 1) = " + rateIfAttend + "%" },
+        { k: "Planner", v: plan.canMiss + " more class" + (plan.canMiss === 1 ? "" : "es") + " can be missed in the next 21 days" }
+      ],
+      link: { label: "Open " + cls.subject + " attendance", to: "/attendance" }
+    };
+  }
+
   function chatAnswer(q){
     const firstPerson = /\b(my|me|i|i'm|am|mine|myself)\b/i.test(q);
+    const miss = missAnswer(q);
+    if(miss) return miss;
     const p = personalAnswer(q.toLowerCase());
     const d = docAnswer(q);
     if(firstPerson && p) return { text: p, source: "Your academic record" };
@@ -331,7 +381,7 @@
   function askChat(q){
     Edu.chat.push({ role: "user", text: q });
     const a = chatAnswer(q);
-    Edu.chat.push({ role: "bot", text: a.text, source: a.source });
+    Edu.chat.push({ role: "bot", text: a.text, source: a.source, work: a.work, link: a.link });
     setView("assistant");
     const log = document.getElementById("chatLog");
     if(log) log.scrollTop = log.scrollHeight;
@@ -517,22 +567,42 @@
   }
 
   function openNotifications(){
-    const items = Edu.notifications.slice().sort(function(a,b){ return (b.time||"").localeCompare(a.time||""); });
+    const prefs = Edu.notifPrefs || { muted: [], digest: "instant" };
+    const all = Edu.notifications.slice().sort(function(a,b){ return (b.time||"").localeCompare(a.time||""); });
+    const items = all.filter(function(n){ return prefs.muted.indexOf(n.category || "Other") === -1; });
+    const hidden = all.length - items.length;
     const rows = items.map(function(n){
-      return `<button class="notif-row ${n.read ? "" : "unread"}" data-act="open-notif" data-id="${n.id}" ${n.view ? `data-to="/${n.view}"` : ""}>
+      const target = n.target || (n.view ? "/" + n.view : "");
+      const dates = n.oldDate || n.newDate
+        ? `<span class="notif-dates">Deadline changed: <s>${Edu.fmtDate(Edu.dateFromKey(n.oldDate))}</s> → <b>${Edu.fmtDate(Edu.dateFromKey(n.newDate))}</b></span>`
+        : "";
+      return `<button class="notif-row ${n.read ? "" : "unread"}" data-act="open-notif" data-id="${n.id}" ${target ? `data-to="${esc(target)}"` : ""}>
         <span class="notif-dot"></span>
         <span class="notif-main">
-          <span class="notif-title">${esc(n.title)}</span>
+          <span class="notif-title">${esc(n.title)}${n.category ? ` <span class="notif-cat">${esc(n.category)}</span>` : ""}</span>
           <span class="notif-msg">${esc(n.msg)}</span>
-          <span class="notif-time">${Edu.fmtDate(Edu.dateFromKey(n.time))}</span>
+          ${dates}
+          <span class="notif-time">${Edu.fmtDate(Edu.dateFromKey(n.time))}${target ? " · opens " + esc(target) : ""}</span>
         </span>
       </button>`;
+    }).join("");
+    const muteChips = (Edu.notifCategories || []).map(function(c){
+      const on = prefs.muted.indexOf(c) === -1;
+      return `<button class="chip ${on ? "active" : ""}" data-act="mute-notif" data-val="${esc(c)}" aria-pressed="${on}">${on ? "" : "🔇 "}${esc(c)}</button>`;
     }).join("");
     const perm = (window.Notification && Notification.permission) || "unsupported";
     const unreadCount = items.filter(function(n){ return !n.read; }).length;
     showModal(`
       <div class="modal-title">Notifications</div>
-      <div class="modal-sub">${unreadCount} unread · ${items.length} total</div>
+      <div class="modal-sub">${unreadCount} unread · ${items.length} shown${hidden ? " · " + hidden + " muted" : ""} · each opens the exact record</div>
+      <div class="notif-prefs">
+        <div class="notif-prefs-row"><span class="muted small">Categories</span>${muteChips}</div>
+        <div class="notif-prefs-row"><label class="muted small" for="digestPref">Delivery</label>
+          <select id="digestPref" data-act="digest-pref">
+            ${["instant","daily","weekly"].map(function(d){ return `<option value="${d}" ${prefs.digest === d ? "selected" : ""}>${d === "instant" ? "Instant" : d === "daily" ? "Daily digest" : "Weekly digest"}</option>`; }).join("")}
+          </select>
+        </div>
+      </div>
       <div class="notif-list">${rows || '<div class="empty">No notifications yet.</div>'}</div>
       <div class="modal-foot" style="justify-content:space-between">
         <button class="btn btn-ghost btn-sm" data-act="read-all-notifs" ${unreadCount ? "" : "disabled"}>${unreadCount ? "Mark all read" : "All read ✓"}</button>
@@ -935,6 +1005,35 @@
     </section>`;
   }
 
+  /* Guided two-minute demo for reviewers: each step opens the real screen.
+   * A reset gives the next reviewer a clean run. */
+  const DEMO_STEPS = [
+    { key: "risk", title: "Spot an at-risk subject", detail: "Open Attendance and look at the lowest subject or the planner.", to: "/attendance" },
+    { key: "submit", title: "Submit a sample PDF", detail: "Open Assignments and submit any small PDF.", to: "/assignments" },
+    { key: "teacher", title: "Switch to the teacher demo", detail: "Sign in as the sandbox teacher to review it.", action: "guided-teacher" },
+    { key: "feedback", title: "Return feedback", detail: "Use the review queue: request revision or grade.", to: "/assignments" },
+    { key: "notify", title: "Check the student notification", detail: "Sign back in as the student and open notifications.", action: "guided-student" }
+  ];
+
+  function renderGuidedDemo(){
+    const done = Edu.demoScenario || {};
+    const completed = DEMO_STEPS.filter(function(s){ return done[s.key]; }).length;
+    return `<section class="card guided-demo" aria-label="Guided demo">
+      <div class="card-head"><div><div class="card-title">Two-minute guided demo</div><div class="card-sub">${completed}/${DEMO_STEPS.length} done · every step uses the real screens</div></div>
+        <button class="btn btn-ghost btn-sm" data-act="guided-reset">Reset demo</button></div>
+      <ol class="guided-list">
+        ${DEMO_STEPS.map(function(s, i){
+          return `<li class="guided-step ${done[s.key] ? "done" : ""}">
+            <span class="guided-num">${done[s.key] ? "✓" : i + 1}</span>
+            <div class="guided-main"><div class="guided-title">${esc(s.title)}</div><div class="muted small">${esc(s.detail)}</div></div>
+            <button class="btn btn-ghost btn-sm" data-act="${s.action || "guided-go"}" data-val="${s.key}" data-to="${s.to || ""}">${s.action ? "Switch" : "Open"}</button>
+          </li>`;
+        }).join("")}
+      </ol>
+      <div class="muted small">Reviewer tip: Reset clears this device's demo data and returns to the sign-in screen.</div>
+    </section>`;
+  }
+
   function needsAttentionSection(overdue, upcoming){
     const next = upcoming && upcoming[0];
     const items = [];
@@ -1009,6 +1108,7 @@
         <div class="prov-row">${provPill(Edu.apiOnline ? "live" : "sample", Edu.apiOnline ? "Live API" : "Sample data")}${Edu.hadSavedState ? provPill("saved") : ""}</div>
       </div>
       ${todaySection(upcoming, att)}
+      ${renderGuidedDemo()}
       <div class="stat-grid">${stats.map(statCard).join("")}</div>
       ${needsAttentionSection(overdue, upcoming)}
       <div class="dash-grid">
@@ -1259,6 +1359,7 @@
         </div>
         <div class="progress"><i style="width:${s.p}%; background:${color}"></i></div>
         <div class="exam-list">${exams}</div>
+        <button class="btn btn-ghost btn-sm" data-act="report-correction" data-sub="${esc(s.sub)}" data-record="${esc(s.p)}% overall">Report a correction</button>
       </div>`;
     }).join("");
 
@@ -1454,17 +1555,23 @@
       return `<span class="badge ${b[0]}"><i></i>${b[1]}</span>`;
     };
     const rows = list.map(function(c){
-      const teacher = Edu.TEACHERS[c.subject] ? Edu.TEACHERS[c.subject].name : "Student Office";
+      const owner = c.owner || (Edu.TEACHERS[c.subject] ? Edu.TEACHERS[c.subject].name : "Student Office");
+      const history = (c.history || [{ at: c.created, status: c.status, note: "Request received", by: "Student" }]).map(function(h){
+        return `<li><span class="track-dot ${h.status}"></span><span><b>${esc(h.status === "in_review" ? "In review" : h.status)}</b> · ${esc(h.note)} <span class="muted small">${esc(h.by)} · ${Edu.fmtDate(Edu.dateFromKey(h.at))}</span></span></li>`;
+      }).join("");
       return `<div class="card help-row">
         <div class="help-main">
-          <div class="help-title">${esc(c.category)} issue · ${esc(c.subject)}</div>
+          <div class="help-title">${esc(c.category)} issue · ${esc(c.subject)} <span class="track-ref">${esc(c.ref || "EP-" + String(c.id).toUpperCase())}</span></div>
           <div class="help-meta">
             <span class="subject-tag">${esc(c.subject)}</span>
-            <span>·</span><span>Teacher: ${esc(teacher)}</span>
+            ${c.record ? `<span>·</span><span>${esc(c.record)}</span>` : ""}
+            <span>·</span><span>Owner: ${esc(owner)}</span>
             <span>·</span><span>Raised ${Edu.fmtDate(Edu.dateFromKey(c.created))}</span>
+            ${c.evidence ? `<span>·</span><span>Evidence: ${esc(c.evidence)}</span>` : ""}
           </div>
           <div class="help-msg">${esc(c.message)}</div>
           ${c.response ? `<div class="help-response"><b>Response:</b> ${esc(c.response)}</div>` : `<div class="muted-note">No response yet. Your concern has been shared with the concerned teacher.</div>`}
+          <details class="track-history"><summary>Status history (${(c.history || []).length || 1})</summary><ul class="track-list">${history}</ul></details>
         </div>
         ${statusBadge(c.status)}
       </div>`;
@@ -1489,12 +1596,19 @@
             </div>
             <div class="field"><label>Subject</label>
               <select name="subject" required>
-                ${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}">${esc(s)} (${esc((Edu.TEACHERS[s]||{}).name || "TBA")})</option>`; }).join("")}
+                ${Edu.SUBJECTS.map(function(s){ return `<option value="${esc(s)}" ${Edu.state.correctionSubject === s ? "selected" : ""}>${esc(s)} (${esc((Edu.TEACHERS[s]||{}).name || "TBA")})</option>`; }).join("")}
                 <option value="General">General / Not subject-specific</option>
               </select>
             </div>
+            <div class="field"><label>Record (optional)</label>
+              <input name="record" value="${esc(Edu.state.correctionRecord || "")}" placeholder="e.g. Dec 3 · marked absent"/>
+            </div>
             <div class="field field-span-2"><label>Describe your problem</label>
               <textarea name="message" required placeholder="Example: My attendance for Dec 3 was marked absent but I was present in class."></textarea>
+            </div>
+            <div class="field field-span-2"><label>Evidence (optional, PDF/JPG/PNG name)</label>
+              <input name="evidence" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" />
+              <div class="muted-note">Only the file name is recorded in this demo; the private file API exists but this form does not upload it yet.</div>
             </div>
           </div>
           <div class="modal-foot"><button type="submit" class="btn btn-primary">Submit Concern</button></div>
@@ -1755,7 +1869,11 @@
   function renderAssistant(){
     const msgs = Edu.chat.map(function(m){
       if(m.role === "user") return `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div></div>`;
-      return `<div class="chat-msg bot"><div class="chat-avatar">AI</div><div class="chat-bubble">${esc(m.text)}${m.source ? `<div class="chat-source">Source: ${esc(m.source)}</div>` : ""}</div></div>`;
+      const work = m.work && m.work.length
+        ? `<div class="chat-work">${m.work.map(function(w){ return `<div class="chat-work-row"><span class="chat-work-k">${esc(w.k)}</span><span>${esc(w.v)}</span></div>`; }).join("")}</div>`
+        : "";
+      const link = m.link ? `<a class="chat-link" href="#${esc(m.link.to)}">${esc(m.link.label)} →</a>` : "";
+      return `<div class="chat-msg bot"><div class="chat-avatar">AI</div><div class="chat-bubble">${esc(m.text)}${work}${link}${m.source ? `<div class="chat-source">Source: ${esc(m.source)}</div>` : ""}</div></div>`;
     }).join("");
     const suggestions = ["Am I eligible for exams?", "Attendance policy", "My CGPA", "Scholarship requirements", "Library rules", "My backlogs"];
     const att = Edu.overallAttendance();
@@ -2552,6 +2670,45 @@
       setView("assignments");
       return;
     }
+    if(act === "guided-go"){
+      Edu.demoScenario = Edu.demoScenario || {};
+      Edu.demoScenario[val] = true;
+      Edu.save();
+      if(to) location.hash = "#" + to;
+      else setView("dashboard");
+      return;
+    }
+    if(act === "guided-teacher" || act === "guided-student"){
+      const asTeacher = act === "guided-teacher";
+      const credentials = asTeacher
+        ? { usn: "SBX-FAC01", dob: "1988-03-08", role: "teacher" }
+        : { usn: "SBX-STU01", dob: "2004-09-15", role: "student" };
+      Edu.demoScenario = Edu.demoScenario || {};
+      Edu.demoScenario[asTeacher ? "teacher" : "notify"] = true;
+      EduAPI.demoLogin(credentials.usn, credentials.dob).then(function(res){
+        if(!res.ok){ toast(res.error || "Could not switch demo account"); return; }
+        Edu.session = { usn: res.user.usn, name: res.user.name, dob: credentials.dob, role: credentials.role, serverRole: res.user.role, verified: true, at: new Date().toISOString() };
+        Edu.serverSubmissions = [];
+        Edu.save();
+        toast("Now signed in as " + res.user.name + " (" + res.user.role + ")");
+        location.hash = "#/assignments";
+        hydrateFromServer().then(function(){ setView("assignments"); });
+      });
+      return;
+    }
+    if(act === "guided-reset"){
+      const finish = function(){
+        Edu.demoScenario = null;
+        Edu.state.planner = {};
+        if(window.EduAPI && EduAPI.logout) EduAPI.logout();
+        try { localStorage.removeItem("edupulse-state-v1"); } catch (err) { /* ignore */ }
+        Edu.session = null;
+        toast("Demo reset · starting a clean run");
+        setTimeout(function(){ location.reload(); }, 400);
+      };
+      if(window.EduAPI && EduAPI.isAuthed()){ EduAPI.resetSandbox().then(finish); } else { finish(); }
+      return;
+    }
     if(act === "print"){
       e.preventDefault();
       const target = actEl.getAttribute("data-print");
@@ -2588,12 +2745,13 @@
     if(act === "report-correction"){
       e.preventDefault();
       Edu.state.correctionSubject = actEl.getAttribute("data-sub") || Edu.state.subject;
+      Edu.state.correctionRecord = actEl.getAttribute("data-record") || "";
       if(location.hash !== "#/help") location.hash = "#/help";
       setView("help");
       // deep link with the relevant record preselected
-      const box = document.querySelector('#view input[name="subject"], #view select[name="subject"], #view textarea[name="text"]');
+      const box = document.querySelector('#view select[name="subject"]');
       if(box){ box.focus(); }
-      toast("Report a correction · " + (Edu.state.correctionSubject || ""));
+      toast("Report a correction · " + (Edu.state.correctionSubject || "") + (Edu.state.correctionRecord ? " · " + Edu.state.correctionRecord : ""));
       return;
     }
     if(act === "open-file"){
@@ -2804,6 +2962,15 @@
       if(to){ location.hash = "#" + to; }
       return;
     }
+    if(act === "mute-notif"){
+      const cat = actEl.getAttribute("data-val");
+      Edu.notifPrefs = Edu.notifPrefs || { muted: [], digest: "instant" };
+      const i = Edu.notifPrefs.muted.indexOf(cat);
+      if(i === -1) Edu.notifPrefs.muted.push(cat); else Edu.notifPrefs.muted.splice(i, 1);
+      Edu.save();
+      openNotifications();
+      return;
+    }
     if(act === "read-all-notifs"){
       const unread = Edu.notifications.filter(function(n){ return !n.read; }).length;
       Edu.notifications.forEach(function(n){ n.read = true; });
@@ -2906,11 +3073,24 @@
     if(type === "concern"){
       const category = form.querySelector('[name="category"]').value;
       const subject = form.querySelector('[name="subject"]').value;
+      const record = (form.querySelector('[name="record"]') || {}).value || "";
       const message = form.querySelector('[name="message"]').value.trim();
+      const fileInput = form.querySelector('[name="evidence"]');
+      const evidence = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : null;
       if(!message){ toast("Please describe your problem"); return; }
-      Edu.concerns.unshift({ id:"c"+Date.now(), category:category, subject:subject, message:message, status:"open", created:Edu.todayKey(), response:"" });
+      const num = Math.floor(1000 + Math.random() * 9000);
+      const ref = "EP-C" + (Edu.concerns.length + 1) + "-" + num;
+      const owner = Edu.TEACHERS[subject] ? Edu.TEACHERS[subject].name : "Student Office";
+      Edu.concerns.unshift({
+        id:"c"+Date.now(), ref:ref,
+        category:category, subject:subject, record:record.trim(), message:message, status:"open",
+        created:Edu.todayKey(), response:"", owner:owner, evidence:evidence,
+        history:[ { at: Edu.todayKey(), status:"open", note:"Request received", by:"Student" } ]
+      });
       Edu.save();
-      toast("Concern submitted — your teacher will review it");
+      Edu.state.correctionSubject = null;
+      Edu.state.correctionRecord = null;
+      toast("Correction request submitted · reference " + ref);
       setView("help");
       return;
     }
@@ -3175,6 +3355,15 @@
   document.getElementById("sidebarOverlay").addEventListener("click", closeSidebar);
   document.getElementById("bellBtn").addEventListener("click", openNotifications);
   updateBell();
+
+  document.addEventListener("change", function(e){
+    const el = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+    if(!el || el.getAttribute("data-act") !== "digest-pref") return;
+    Edu.notifPrefs = Edu.notifPrefs || { muted: [], digest: "instant" };
+    Edu.notifPrefs.digest = el.value;
+    Edu.save();
+    toast("Delivery set to " + (el.value === "instant" ? "instant" : el.value + " digest"));
+  });
 
   /* Sliders fire `input`, not `click`: route them through the same actions. */
   document.addEventListener("input", function(e){

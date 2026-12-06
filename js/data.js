@@ -264,9 +264,15 @@ Edu.projects = [
 ];
 
 /* ---------------- help centre / concerns ---------------- */
+/* Correction tracker: each concern has a reference, an owner, evidence and a
+ * status history, so students can follow up without sending another message. */
 Edu.concerns = [
-  { id:"c1", category:"Attendance", subject:"Mathematics", message:"My attendance for Nov 28 was marked absent but I was present.", status:"open", created: Edu.keyFromNow(-3), response:"" },
-  { id:"c2", category:"Marks", subject:"Physics", message:"Midsem marks show 71 but my paper total is 74. Please verify.", status:"in_review", created: Edu.keyFromNow(-5), response:"Forwarded to Prof. Rajesh Iyer for verification." }
+  { id:"c1", ref:"EP-C1-4821", category:"Attendance", subject:"Mathematics", record:"Nov 28 · absent marked", message:"My attendance for Nov 28 was marked absent but I was present.", status:"open", created: Edu.keyFromNow(-3), response:"",
+    owner:"Dr. Priya Nair", evidence:null,
+    history:[ { at: Edu.keyFromNow(-3), status:"open", note:"Request received", by:"Student" } ] },
+  { id:"c2", ref:"EP-C2-7310", category:"Marks", subject:"Physics", record:"Midsem · 71/100", message:"Midsem marks show 71 but my paper total is 74. Please verify.", status:"in_review", created: Edu.keyFromNow(-5), response:"Forwarded to Prof. Rajesh Iyer for verification.",
+    owner:"Prof. Rajesh Iyer", evidence:"physics-paper.pdf",
+    history:[ { at: Edu.keyFromNow(-5), status:"open", note:"Request received", by:"Student" }, { at: Edu.keyFromNow(-4), status:"in_review", note:"Forwarded to the subject teacher", by:"Student Office" } ] }
 ];
 
 /* ---------------- fees ---------------- */
@@ -366,12 +372,19 @@ Edu.backlogs = [
 ];
 
 /* ---------------- notifications ---------------- */
+/* Every notification links to the exact record it is about (view + target). */
 Edu.notifications = [
-  { id:"no1", title:"Marks updated", msg:"Physics midsem marks were published.", time: Edu.keyFromNow(-1), read: false, view:"marks" },
-  { id:"no2", title:"Assignment graded", msg:"Physics Lab Report: 27/30 · approved.", time: Edu.keyFromNow(-2), read: false, view:"assignments" },
-  { id:"no3", title:"Medical certificate approved", msg:"Your medical leave was approved by Dr. Priya Nair.", time: Edu.keyFromNow(-9), read: true, view:"medical" },
-  { id: "no4", title: "Fee reminder", msg: "Exam fee of ₹2,500 is due in 5 days.", time: Edu.keyFromNow(-1), read: true, view:"fees" }
+  { id:"no1", category:"Marks", title:"Marks updated", msg:"Physics midsem marks were published.", time: Edu.keyFromNow(-1), read: false, view:"marks", target:"/marks" },
+  { id:"no2", category:"Assignments", title:"Assignment graded", msg:"Physics Lab Report: 27/30 · approved.", time: Edu.keyFromNow(-2), read: false, view:"assignments", target:"/assignments/a2" },
+  { id:"no3", category:"Medical", title:"Medical certificate approved", msg:"Your medical leave was approved by Dr. Priya Nair.", time: Edu.keyFromNow(-9), read: true, view:"medical", target:"/medical" },
+  { id:"no4", category:"Fees", title:"Fee reminder", msg:"Exam fee of ₹2,500 is due in 5 days.", time: Edu.keyFromNow(-1), read: true, view:"fees", target:"/fees" },
+  { id:"no5", category:"Assignments", title:"Deadline revised", msg:"Linear Algebra — Problem Set #5 moved.", oldDate: Edu.keyFromNow(-4), newDate: Edu.keyFromNow(2), time: Edu.keyFromNow(-1), read: false, view:"assignments", target:"/assignments/a1" }
 ];
+
+/* Notification preferences: muted categories are hidden, digest controls
+ * how they are delivered. Saved with the rest of the state. */
+Edu.notifCategories = ["Marks", "Assignments", "Medical", "Fees", "Sync"];
+Edu.notifPrefs = { muted: [], digest: "instant" };
 
 /* ---------------- login ---------------- */
 Edu.logins = {};
@@ -726,7 +739,8 @@ Edu.save = function(){
       grievances: Edu.grievances, documents: Edu.documents,
       appointments: Edu.appointments, lostfound: Edu.lostfound, emergencyReports: Edu.emergencyReports,
       syllabus: Edu.syllabus, syncInbox: Edu.syncInbox, syncLog: Edu.syncLog, lastSync: Edu.lastSync,
-      offlineExam: Edu.offlineExam || null,
+      offlineExam: Edu.offlineExam || null, notifPrefs: Edu.notifPrefs,
+      demoScenario: Edu.demoScenario || null,
       userEmail: Edu.user.email, userPhone: Edu.user.phone,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
       concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
@@ -776,6 +790,8 @@ Edu.load = function(){
       if(s.syncLog) Edu.syncLog = s.syncLog;
       if(s.lastSync) Edu.lastSync = s.lastSync;
       if(s.offlineExam) Edu.offlineExam = s.offlineExam;
+      if(s.notifPrefs) Edu.notifPrefs = s.notifPrefs;
+      if(s.demoScenario) Edu.demoScenario = s.demoScenario;
       if(s.userEmail) Edu.user.email = s.userEmail;
       if(s.userPhone) Edu.user.phone = s.userPhone;
       if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;

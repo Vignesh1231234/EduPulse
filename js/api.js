@@ -332,6 +332,18 @@ window.EduAPI = (function () {
     }
   }
 
+  /* Clears the disposable sandbox data on the server (best effort). */
+  async function resetSandbox() {
+    if (!base || !token) return { ok: false, reason: "not_authed" };
+    try {
+      var response = await fetch(base + "/sandbox/reset", { method: "POST", headers: { authorization: "Bearer " + token } });
+      if (!response.ok) return { ok: false, status: response.status };
+      return { ok: true, body: await response.json() };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  }
+
   /* Assignment submissions visible to the signed-in account. */
   async function getSubmissions() {
     try {
@@ -363,6 +375,7 @@ window.EduAPI = (function () {
     submitGrievance: submitGrievance,
     submitAssignment: submitAssignment,
     getSubmissions: getSubmissions,
+    resetSandbox: resetSandbox,
     gradeSubmission: gradeSubmission,
     openFile: openFile,
     getHealth: getHealth,
