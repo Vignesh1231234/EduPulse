@@ -496,6 +496,102 @@ Edu.collegeDocs = [
     text:"Even semester starts in January, midterms are in March, and finals in May. Odd semester starts in July, midterms in September, and finals in November. Holidays are published in the Holiday List section. Results are announced 30 days after finals." }
 ];
 
+/* ---------------- weekly class timetable ----------------
+ * day: 0 = Sunday ... 6 = Saturday (matches Date.getDay()).
+ * Used by the dashboard "next class" card and the attendance planner. */
+Edu.timetable = [
+  { day:1, start:"09:00", end:"10:00", subject:"Mathematics", room:"A-201", kind:"Lecture" },
+  { day:1, start:"10:00", end:"11:00", subject:"Physics", room:"A-105", kind:"Lecture" },
+  { day:1, start:"11:00", end:"12:00", subject:"Chemistry", room:"B-110", kind:"Lecture" },
+  { day:1, start:"14:00", end:"16:00", subject:"Computer Science", room:"C-301", kind:"Lab" },
+  { day:2, start:"09:00", end:"10:00", subject:"English", room:"A-202", kind:"Lecture" },
+  { day:2, start:"10:00", end:"11:00", subject:"Mathematics", room:"A-201", kind:"Lecture" },
+  { day:2, start:"14:00", end:"16:00", subject:"Physics", room:"A-106", kind:"Lab" },
+  { day:3, start:"09:00", end:"10:00", subject:"History", room:"B-201", kind:"Lecture" },
+  { day:3, start:"10:00", end:"11:00", subject:"Computer Science", room:"C-301", kind:"Lecture" },
+  { day:3, start:"11:00", end:"12:00", subject:"Mathematics", room:"A-201", kind:"Tutorial" },
+  { day:4, start:"09:00", end:"10:00", subject:"Physics", room:"A-105", kind:"Lecture" },
+  { day:4, start:"10:00", end:"11:00", subject:"Chemistry", room:"B-110", kind:"Lecture" },
+  { day:4, start:"14:00", end:"16:00", subject:"English", room:"A-202", kind:"Tutorial" },
+  { day:5, start:"09:00", end:"10:00", subject:"Mathematics", room:"A-201", kind:"Lecture" },
+  { day:5, start:"10:00", end:"11:00", subject:"History", room:"B-201", kind:"Lecture" },
+  { day:5, start:"11:00", end:"12:00", subject: "Computer Science", room:"C-301", kind:"Tutorial" },
+  { day:5, start:"14:00", end:"16:00", subject:"Chemistry", room:"B-111", kind:"Lab" }
+];
+
+/* Next class strictly after `now` within the next 7 days. */
+Edu.nextClass = function(now){
+  const n = now || new Date();
+  const entries = (Edu.timetable || []).slice().sort(function(a,b){ return (a.day*1440 + toMin(a.start)) - (b.day*1440 + toMin(b.start)); });
+  if(!entries.length) return null;
+  const nowMin = n.getHours()*60 + n.getMinutes();
+  for(let offset=0; offset<8; offset++){
+    const day = (n.getDay() + offset) % 7;
+    const date = new Date(n.getFullYear(), n.getMonth(), n.getDate() + offset);
+    const forDay = entries.filter(function(e){ return e.day === day; });
+    for(const e of forDay){
+      const start = toMin(e.start);
+      if(offset === 0 && start <= nowMin) continue;
+      return Object.assign({}, e, { date: Edu.dateKey(date), startMin: start, endMin: toMin(e.end) });
+    }
+  }
+  return null;
+};
+function toMin(hhmm){ const p = String(hhmm).split(":"); return Number(p[0])*60 + Number(p[1] || 0); }
+Edu.toMin = toMin;
+Edu.fmtMin = function(total){
+  const h = Math.floor(total/60), m = total % 60;
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return h12 + ":" + String(m).padStart(2, "0") + " " + ampm;
+};
+
+/* Every timetable class between two dates (inclusive), used by the planner. */
+Edu.classesBetween = function(fromKey, toKey){
+  const out = [];
+  const start = Edu.dateFromKey(fromKey), end = Edu.dateFromKey(toKey);
+  if(!start || !end) return out;
+  for(let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)){
+    const day = d.getDay();
+    const dk = Edu.dateKey(d);
+    (Edu.timetable || []).filter(function(e){ return e.day === day; }).forEach(function(e){
+      out.push(Object.assign({}, e, { date: dk }));
+    });
+  }
+  return out;
+};
+
+/* Attendance planner: how many upcoming classes can be missed and how many
+ * must be attended to reach the threshold. Pure - never changes records. */
+Edu.attendancePlan = function(subject, threshold, upcoming){
+  const s = Edu.subjectStats(subject);
+  const min = threshold || 75;
+  const up = Math.max(0, upcoming || 0);
+  // can miss: largest k such that attended/(held + (up - k)) >= min%  (absent the rest).
+  // Missing more classes lowers the held count, so the rate rises with k: search from the top.
+  let canMiss = 0;
+  for(let k = up; k >= 0; k--){
+    const heldAfter = s.held + (up - k);
+    const rate = heldAfter > 0 ? Math.round(100 * s.attended / heldAfter) : 100;
+    if(rate >= min){ canMiss = k; break; }
+  }
+  // must attend: smallest a such that (attended + a)/(held + up) >= min%
+  let mustAttend = 0;
+  for(let a = 0; a <= up; a++){
+    const rate = (s.held + up) > 0 ? Math.round(100 * (s.attended + a) / (s.held + up)) : 100;
+    if(rate >= min){ mustAttend = a; break; }
+    mustAttend = a + 1;
+  }
+  return {
+    subject: subject, threshold: min,
+    recorded: s,
+    upcoming: up,
+    canMiss: canMiss,
+    mustAttend: Math.min(mustAttend, up),
+    reachable: Math.round(100 * (s.attended + up) / (s.held + up || 1)) >= min
+  };
+};
+
 /* ---------------- faculty appointments ---------------- */
 Edu.slots = ["09:00 AM", "10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM", "04:00 PM"];
 Edu.appointments = [
@@ -573,13 +669,21 @@ Edu.SUBJECTS.forEach(function(sub, i){
   ];
 });
 
-/* ---------------- exam seating ---------------- */
+/* ---------------- exam seating ----------------
+ * reporting / documents / updatedAt are published by the exam cell and are
+ * shown together on the exam-day card. */
 Edu.seating = [
   { id:"st1", exam:"Physics Midterm", subject:"Physics", date: Edu.keyFromNow(3), time:"09:30 AM – 12:30 PM",
+    reporting:"09:00 AM", documents:["Hall ticket","College ID card","Calculator (non-programmable)"],
+    updatedAt: Edu.keyFromNow(-2), updatedBy:"Exam Cell",
     rooms:[ { room:"B-204", block:"B", rows:6, seatsPerRow:8 }, { room:"B-205", block:"B", rows:6, seatsPerRow:8 } ] },
   { id:"st2", exam:"Chemistry Midterm", subject:"Chemistry", date: Edu.keyFromNow(4), time:"02:00 PM – 05:00 PM",
+    reporting:"01:30 PM", documents:["Hall ticket","College ID card"],
+    updatedAt: Edu.keyFromNow(-1), updatedBy:"Exam Cell",
     rooms:[ { room:"A-110", block:"A", rows:5, seatsPerRow:8 }, { room:"A-111", block:"A", rows:5, seatsPerRow:8 } ] },
   { id:"st3", exam:"Computer Science Midterm", subject:"Computer Science", date: Edu.keyFromNow(6), time:"09:30 AM – 12:30 PM",
+    reporting:"09:00 AM", documents:["Hall ticket","College ID card"],
+    updatedAt: Edu.keyFromNow(0), updatedBy:"Exam Cell",
     rooms:[ { room:"C-301", block:"C", rows:7, seatsPerRow:10 } ] }
 ];
 
@@ -622,6 +726,7 @@ Edu.save = function(){
       grievances: Edu.grievances, documents: Edu.documents,
       appointments: Edu.appointments, lostfound: Edu.lostfound, emergencyReports: Edu.emergencyReports,
       syllabus: Edu.syllabus, syncInbox: Edu.syncInbox, syncLog: Edu.syncLog, lastSync: Edu.lastSync,
+      offlineExam: Edu.offlineExam || null,
       userEmail: Edu.user.email, userPhone: Edu.user.phone,
       subject: Edu.state.subject, monthKey: monthKey(Edu.state.month), assignFilter: Edu.state.assignFilter,
       concernFilter: Edu.state.concernFilter, certFilter: Edu.state.certFilter, feesFilter: Edu.state.feesFilter,
@@ -670,6 +775,7 @@ Edu.load = function(){
       if(s.syncInbox) Edu.syncInbox = s.syncInbox;
       if(s.syncLog) Edu.syncLog = s.syncLog;
       if(s.lastSync) Edu.lastSync = s.lastSync;
+      if(s.offlineExam) Edu.offlineExam = s.offlineExam;
       if(s.userEmail) Edu.user.email = s.userEmail;
       if(s.userPhone) Edu.user.phone = s.userPhone;
       if(s.notesSubject) Edu.state.notesSubject = s.notesSubject;

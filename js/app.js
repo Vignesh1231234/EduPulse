@@ -902,31 +902,36 @@
 
   function todaySection(upcoming, att){
     const next = upcoming && upcoming[0];
+    const cls = Edu.nextClass ? Edu.nextClass(new Date()) : null;
     const risk = Edu.SUBJECTS.map(function(s){ return { s: s, st: Edu.subjectStats(s) }; })
       .filter(function(x){ return x.st.rate < Edu.eligibilityRules.minAttendance; })
       .sort(function(a,b){ return a.st.rate - b.st.rate; });
-    const exams = (Edu.exams || []).filter(function(e){ return e.date >= Edu.todayKey(); })
-      .sort(function(a,b){ return a.date.localeCompare(b.date); });
-    const nextExam = exams[0];
+    const nearestExam = (Edu.seating || []).slice().sort(function(a,b){ return a.date.localeCompare(b.date); })[0];
     return `<section class="today-grid" aria-label="Today">
-      <a class="card today-card" href="#${next ? "/assignments/" + encodeURIComponent(next.id) : "/assignments"}">
-        <div class="today-kicker">Due next</div>
+      <div class="card today-card">
+        <div class="today-kicker">Next class</div>
+        <div class="today-title">${cls ? esc(cls.subject) : "No class scheduled"}</div>
+        <div class="today-sub">${cls ? esc(cls.kind) + " · " + Edu.fmtMin(cls.startMin) + "–" + Edu.fmtMin(cls.endMin) + " · Room " + esc(cls.room) + " · " + Edu.fmtDate(Edu.dateFromKey(cls.date)) : "Check the timetable with the office"}</div>
+        <a class="today-go" href="#/attendance">See attendance options →</a>
+      </div>
+      <div class="card today-card">
+        <div class="today-kicker">Nearest deadline</div>
         <div class="today-title">${next ? esc(next.title) : "Nothing due"}</div>
         <div class="today-sub">${next ? esc(next.subject) + " · due " + Edu.fmtDate(Edu.dateFromKey(next.due)) : "All caught up"}</div>
-        <span class="today-go">${next ? "Open assignment →" : "View assignments →"}</span>
-      </a>
-      <a class="card today-card ${risk.length ? "today-warn" : ""}" href="#/attendance">
-        <div class="today-kicker">Attendance at risk</div>
+        ${next ? `<a class="today-go" href="#/assignments/${encodeURIComponent(next.id)}">Submit assignment →</a>` : `<a class="today-go" href="#/assignments">View assignments →</a>`}
+      </div>
+      <div class="card today-card ${risk.length ? "today-warn" : ""}">
+        <div class="today-kicker">Most urgent academic risk</div>
         <div class="today-title">${risk.length ? risk[0].st.rate + "% · " + esc(risk[0].s) : att.rate + "% · on track"}</div>
-        <div class="today-sub">${risk.length ? risk.slice(0,3).map(function(x){ return esc(x.s) + " " + x.st.rate + "%"; }).join(" · ") : "Every subject is above " + Edu.eligibilityRules.minAttendance + "%"}</div>
-        <span class="today-go">Review attendance →</span>
-      </a>
-      <a class="card today-card" href="#/exams">
-        <div class="today-kicker">Upcoming exam</div>
-        <div class="today-title">${nextExam ? esc(nextExam.name) : "No exam scheduled"}</div>
-        <div class="today-sub">${nextExam ? esc(nextExam.subject) + " · " + Edu.fmtDate(Edu.dateFromKey(nextExam.date)) : "Check Exam History for updates"}</div>
-        <span class="today-go">Exam history →</span>
-      </a>
+        <div class="today-sub">${risk.length ? "Below the " + Edu.eligibilityRules.minAttendance + "% threshold · " + esc(risk[0].s) : "Every subject is above " + Edu.eligibilityRules.minAttendance + "%"}</div>
+        <a class="today-go" href="#/attendance">${risk.length ? "See attendance options →" : "Review attendance →"}</a>
+      </div>
+      ${nearestExam ? `<div class="card today-card today-bright">
+        <div class="today-kicker">Exam day</div>
+        <div class="today-title">${esc(nearestExam.exam)}</div>
+        <div class="today-sub">${Edu.fmtDate(Edu.dateFromKey(nearestExam.date))} · reporting ${esc(nearestExam.reporting || "TBA")}</div>
+        <a class="today-go" href="#/seating">Find exam room →</a>
+      </div>` : ""}
     </section>`;
   }
 
@@ -1178,7 +1183,51 @@
           </div>
         </div>
       </div>
+      ${renderAttendancePlanner()}
     `;
+  }
+
+  /* Attendance planner: recorded attendance, how many upcoming classes can be
+   * missed and how many must be attended. Scenario-only - never writes records. */
+  function renderAttendancePlanner(){
+    const min = Edu.eligibilityRules.minAttendance;
+    const today = Edu.todayKey();
+    const horizon = Edu.dateKey(new Date(Date.now() + 21 * 864e5));
+    const upcomingCounts = {};
+    Edu.classesBetween(today, horizon).forEach(function(c){ upcomingCounts[c.subject] = (upcomingCounts[c.subject] || 0) + 1; });
+    const scenario = Edu.state.planner || {};
+    const rows = Edu.SUBJECTS.map(function(sub){
+      const upcoming = upcomingCounts[sub] || 0;
+      const plan = Edu.attendancePlan(sub, min, upcoming);
+      const extraAbsent = Math.max(0, Number(scenario[sub]) || 0);
+      const s = plan.recorded;
+      const heldAfter = s.held + upcoming;
+      const rateAfter = heldAfter > 0 ? Math.round(100 * (s.attended + Math.max(0, upcoming - extraAbsent)) / heldAfter) : 100;
+      return `<div class="card planner-row ${s.rate < min ? "planner-risk" : ""}">
+        <div class="planner-head">
+          <div><div class="planner-subject">${esc(sub)}</div>
+            <div class="muted small">Recorded ${s.rate}% · ${s.attended}/${s.held} · ${s.present}P / ${s.late}L / ${s.medical}ML / ${s.absent}A</div></div>
+          <span class="badge ${s.rate >= min ? "green" : "red"}"><i></i>${s.rate >= min ? "Above" : "Below"} ${min}%</span>
+        </div>
+        <div class="planner-calc">
+          <span><b>${upcoming}</b> classes in the next 21 days</span>
+          <span>Can miss <b>${plan.canMiss}</b></span>
+          <span>Must attend <b>${plan.mustAttend}</b></span>
+          <span>${plan.reachable ? "Threshold reachable" : "Threshold NOT reachable even with all " + upcoming}</span>
+        </div>
+        <div class="planner-scenario">
+          <label for="miss-${esc(sub)}">Try missing</label>
+          <input id="miss-${esc(sub)}" type="range" min="0" max="${upcoming}" value="${Math.min(extraAbsent, upcoming)}" data-act="planner-miss" data-sub="${esc(sub)}" data-val="${upcoming}" />
+          <span class="muted small planner-out">${extraAbsent} more absence(s) → <b>${rateAfter}%</b></span>
+        </div>
+      </div>`;
+    }).join("");
+    const policy = Edu.ATTENDANCE_POLICY;
+    return `<section class="planner" aria-label="Attendance planner">
+      <div class="card-head" style="margin:8px 2px 0"><div><div class="card-title">Attendance planner</div><div class="card-sub">What-if only · official records are never changed</div></div>${provPill("sample", "Sample timetable")}</div>
+      <div class="card muted small" style="margin-bottom:10px"><b>How counts work:</b> ${esc(policy.formula)} · ${esc(policy.label)}</div>
+      <div class="planner-grid">${rows}</div>
+    </section>`;
   }
 
   /* ---------------- marks ---------------- */
@@ -2267,6 +2316,65 @@
     return { room: room.room, block: room.block, seat: seat, row: row };
   }
 
+  function copyText(text, okMessage){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast(okMessage || "Copied"); }, function(){ toast("Could not copy"); });
+    } else {
+      toast("Clipboard is not available here");
+    }
+  }
+
+  /* Calendar export: a minimal iCalendar event students can import. */
+  function downloadExamIcs(plan){
+    const [hh, mm] = String(plan.reporting || "09:00").replace(/\s?(AM|PM)$/i, "").split(":").map(Number);
+    const isPm = /PM$/i.test(plan.reporting || "");
+    const startHour = isPm && hh < 12 ? hh + 12 : hh;
+    const d = (plan.date || Edu.todayKey()).replace(/-/g, "");
+    const pad = function(n){ return String(n).padStart(2, "0"); };
+    const start = d + "T" + pad(startHour) + pad(mm || 0) + "00";
+    const end = d + "T" + pad(Math.min(startHour + 3, 23)) + pad(mm || 0) + "00";
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EduPulse//Exam//EN", "BEGIN:VEVENT",
+      "UID:" + plan.id + "@edupulse", "DTSTART:" + start, "DTEND:" + end,
+      "SUMMARY:" + plan.exam + " (" + plan.subject + ")", "LOCATION:Exam Hall",
+      "DESCRIPTION:Reporting " + (plan.reporting || "TBA") + ". Bring hall ticket and ID.", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "edupulse-" + plan.id + ".ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    toast("Calendar file downloaded");
+  }
+
+  /* One exam-day card: subject, reporting time, room, seat, documents,
+   * when the exam cell last updated it, calendar export and offline copy. */
+  function examDayCard(plan, usn){
+    if(!plan) return "";
+    const seat = seatFor(usn || "1NH23CS294", plan);
+    const updated = plan.updatedAt ? Edu.fmtDate(Edu.dateFromKey(plan.updatedAt)) : "unknown";
+    return `<div class="card exam-card" id="examCard">
+      <div class="card-head">
+        <div><div class="card-title">${esc(plan.exam)}</div><div class="card-sub">${esc(plan.subject)} · ${Edu.fmtFull(Edu.dateFromKey(plan.date))}</div></div>
+        <span class="badge violet">Exam day</span>
+      </div>
+      <div class="exam-facts">
+        <div class="exam-fact"><span class="exam-k">Reporting</span><span class="exam-v">${esc(plan.reporting || "Check with exam cell")}</span></div>
+        <div class="exam-fact"><span class="exam-k">Time</span><span class="exam-v">${esc(plan.time)}</span></div>
+        <div class="exam-fact"><span class="exam-k">Room</span><span class="exam-v">${esc(seat.room)} · Block ${esc(seat.block)}</span></div>
+        <div class="exam-fact"><span class="exam-k">Seat</span><span class="exam-v">Row ${seat.row} · Seat ${seat.seat}</span></div>
+      </div>
+      <div class="exam-docs"><span class="exam-k">Bring</span>${(plan.documents || []).map(function(d){ return `<span class="pill">${esc(d)}</span>`; }).join("") || '<span class="pill amber">Documents not published</span>'}</div>
+      <div class="prov-row">${provPill("sample", "Sample schedule")}${Edu.offlineExam && Edu.offlineExam.plan.id === plan.id ? provPill("saved", "Offline copy saved") : ""}</div>
+      <div class="muted small">Exam cell last updated ${esc(updated)} · ${esc(plan.updatedBy || "Exam Cell")}${Edu.offlineExam && Edu.offlineExam.plan.id === plan.id ? " · offline copy saved " + Edu.fmtDateTime(Edu.offlineExam.savedAt) : ""}</div>
+      <div class="exam-actions">
+        <button class="btn btn-ghost btn-sm" data-act="exam-ics" data-id="${esc(plan.id)}">Add to calendar</button>
+        <button class="btn btn-ghost btn-sm" data-act="exam-offline" data-id="${esc(plan.id)}">Save offline copy</button>
+        <button class="btn btn-ghost btn-sm" data-act="print" data-print="examCard">Print</button>
+        <button class="btn btn-ghost btn-sm" data-act="copy-exam" data-id="${esc(plan.id)}">Copy details</button>
+      </div>
+    </div>`;
+  }
+
   function renderSeating(){
     const st = Edu.state.seating || {};
     const examId = st.examId || (Edu.seating[0] && Edu.seating[0].id);
@@ -2293,7 +2401,8 @@
         <div class="teacher-list" style="grid-template-columns:1fr; margin-top:14px">
           ${plan.rooms.map(function(r){ return `<div class="teacher-row"><div class="teacher-main"><div class="teacher-subject">Room ${esc(r.room)}</div><div class="teacher-name">Block ${esc(r.block)} · ${r.rows} rows × ${r.seatsPerRow} seats</div></div><span class="pill blue">${r.rows * r.seatsPerRow} seats</span></div>`; }).join("")}
         </div>
-      </div>` : ""}`;
+      </div>` : ""}
+      ${examDayCard(plan || Edu.seating[0], usn)}`;
   }
 
   const renderers = {
@@ -2443,6 +2552,39 @@
       setView("assignments");
       return;
     }
+    if(act === "print"){
+      e.preventDefault();
+      const target = actEl.getAttribute("data-print");
+      if(target) document.body.classList.add("printing-" + target);
+      window.print();
+      if(target) document.body.classList.remove("printing-" + target);
+      return;
+    }
+    if(act === "exam-ics"){
+      const plan = Edu.seating.find(function(x){ return x.id === id; });
+      if(plan) downloadExamIcs(plan);
+      return;
+    }
+    if(act === "exam-offline"){
+      const plan = Edu.seating.find(function(x){ return x.id === id; });
+      if(plan){
+        Edu.offlineExam = { plan: plan, savedAt: new Date().toISOString() };
+        Edu.save();
+        toast("Exam card saved for offline use");
+        setView("seating");
+      }
+      return;
+    }
+    if(act === "copy-exam"){
+      const plan = Edu.seating.find(function(x){ return x.id === id; });
+      const usn = (Edu.session && Edu.session.usn) || "1NH23CS294";
+      if(plan){
+        const seat = seatFor(usn, plan);
+        copyText(plan.exam + " · " + plan.subject + " · " + plan.date + " · reporting " + (plan.reporting || "TBA") + " · Room " + seat.room + " Block " + seat.block + " · Row " + seat.row + " Seat " + seat.seat, "Exam details copied");
+      }
+      return;
+    }
+
     if(act === "report-correction"){
       e.preventDefault();
       Edu.state.correctionSubject = actEl.getAttribute("data-sub") || Edu.state.subject;
@@ -3033,6 +3175,24 @@
   document.getElementById("sidebarOverlay").addEventListener("click", closeSidebar);
   document.getElementById("bellBtn").addEventListener("click", openNotifications);
   updateBell();
+
+  /* Sliders fire `input`, not `click`: route them through the same actions. */
+  document.addEventListener("input", function(e){
+    const el = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+    if(!el) return;
+    const act = el.getAttribute("data-act");
+    if(act === "planner-miss"){
+      Edu.state.planner = Edu.state.planner || {};
+      const sub = el.getAttribute("data-sub");
+      Edu.state.planner[sub] = Number(el.value) || 0;
+      const out = el.parentNode.querySelector(".planner-out");
+      const upcoming = Number(el.getAttribute("data-val")) || 0;
+      const s = Edu.subjectStats(sub);
+      const heldAfter = s.held + upcoming;
+      const rateAfter = heldAfter > 0 ? Math.round(100 * (s.attended + Math.max(0, upcoming - Edu.state.planner[sub])) / heldAfter) : 100;
+      if(out) out.innerHTML = Edu.state.planner[sub] + " more absence(s) → <b>" + rateAfter + "%</b>";
+    }
+  });
 
   window.addEventListener("hashchange", route);
   document.getElementById("topbarDate").textContent = Edu.fmtFull(new Date());
